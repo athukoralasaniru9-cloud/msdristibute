@@ -1,0 +1,2652 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MS Dristibute — Ambewela Distribution Management System</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#4f46e5',
+              600: '#4338ca',
+              700: '#3730a3',
+              900: '#1e1b4b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- FontAwesome 6.5.1 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Chart.js 4.4.1 -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.6); }
+    .fade-in { animation: fadeIn 0.25s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    @media print { .no-print { display: none !important; } }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 antialiased transition-colors duration-200">
+
+  <!-- ===================== LOGIN / LOCK SCREEN OVERLAY ===================== -->
+  <div id="loginScreen" class="fixed inset-0 z-50 flex items-center justify-center bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 p-4">
+    <div class="w-full max-w-md rounded-2xl bg-white/95 dark:bg-slate-900/95 p-8 shadow-2xl border border-white/10 backdrop-blur-xl">
+      <div class="flex flex-col items-center text-center mb-6">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/30 mb-4">
+          <i class="fa-solid fa-truck-fast text-2xl"></i>
+        </div>
+        <h1 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">MS Dristibute</h1>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Ambewela Distribution Management System</p>
+        <div id="loginSyncBadge" class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span>Connecting to Cloud...</span>
+        </div>
+      </div>
+
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Select Role</label>
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" data-role="admin" class="role-btn flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 font-semibold text-sm transition">
+              <i class="fa-solid fa-shield-halved text-lg"></i>
+              <span>Administrator</span>
+            </button>
+            <button type="button" data-role="staff" class="role-btn flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 hover:border-indigo-400 text-slate-600 dark:text-slate-300 font-semibold text-sm transition">
+              <i class="fa-solid fa-user-tie text-lg"></i>
+              <span>Local Staff</span>
+            </button>
+          </div>
+          <input type="hidden" id="loginRole" value="admin" />
+        </div>
+
+        <div>
+          <label for="loginPassword" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Password</label>
+          <div class="relative">
+            <input type="password" id="loginPassword" required placeholder="Enter password..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 pr-10 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition" />
+            <button type="button" id="toggleLoginPw" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+              <i class="fa-solid fa-eye"></i>
+            </button>
+          </div>
+          <p id="loginError" class="text-xs text-rose-500 font-medium mt-1.5 hidden"></p>
+        </div>
+
+        <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-semibold py-3 shadow-lg shadow-indigo-500/25 transition active:scale-[0.99]">
+          <i class="fa-solid fa-right-to-bracket mr-2"></i>Sign In to Dashboard
+        </button>
+
+        <div class="rounded-xl bg-slate-100 dark:bg-slate-800/70 p-3 text-xs text-slate-600 dark:text-slate-300 flex items-start gap-2">
+          <i class="fa-solid fa-cloud text-indigo-500 mt-0.5"></i>
+          <div>
+            <div><strong>Admin:</strong> <code class="bg-white dark:bg-slate-900 px-1.5 py-0.5 rounded">admin123</code> (Full access &amp; Cameras)</div>
+            <div class="mt-0.5"><strong>Local Staff:</strong> <code class="bg-white dark:bg-slate-900 px-1.5 py-0.5 rounded">staff123</code> (Add Drivers/Vehicles &amp; Driver Advances)</div>
+          </div>
+        </div>
+      </form>
+
+      <div class="mt-4 flex justify-center">
+        <button id="loginThemeToggle" type="button" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          <i class="fa-solid fa-moon dark:hidden"></i>
+          <i class="fa-solid fa-sun hidden dark:inline text-amber-400"></i>
+          <span class="dark:hidden">Dark Mode</span>
+          <span class="hidden dark:inline">Light Mode</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== APP SHELL ===================== -->
+  <div id="appShell" class="min-h-screen flex hidden">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" class="fixed inset-0 bg-slate-900/60 z-30 lg:hidden hidden backdrop-blur-sm"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="no-print fixed lg:static inset-y-0 left-0 z-40 w-72 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out">
+      <div class="h-16 px-5 flex items-center justify-between border-b border-slate-200 dark:border-slate-800">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
+            <i class="fa-solid fa-truck-fast text-lg"></i>
+          </div>
+          <div>
+            <div class="font-extrabold text-base tracking-tight leading-tight text-slate-900 dark:text-white">MS Dristibute</div>
+            <div class="text-[11px] font-medium text-indigo-600 dark:text-indigo-400">Ambewela Only</div>
+          </div>
+        </div>
+        <button id="closeSidebarBtn" class="lg:hidden p-2 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <nav id="sidebarNav" class="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+        <div class="px-3 mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">Core Operations</div>
+        <button data-page="dashboard" class="nav-link w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+          <i class="fa-solid fa-chart-line w-5 text-center"></i>
+          <span>1. Dashboard</span>
+        </button>
+        <button data-page="orders" class="nav-link w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+          <i class="fa-solid fa-cart-flatbed w-5 text-center"></i>
+          <span>2. Order Value &amp; Add Stock</span>
+        </button>
+        <button data-page="dailysales" class="nav-link w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+          <i class="fa-solid fa-truck-loading w-5 text-center"></i>
+          <span>3. Daily Vehicle Sale</span>
+        </button>
+        <button data-page="remaining" class="nav-link w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+          <i class="fa-solid fa-boxes-stacked w-5 text-center"></i>
+          <span>4. Remaining Stock</span>
+        </button>
+
+        <div class="px-3 pt-4 mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">Finance &amp; Alerts</div>
+        <button data-page="cheques" class="nav-link w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition">
+          <span class="flex items-center gap-3"><i class="fa-solid fa-money-check-dollar w-5 text-center"></i><span>5. Cheque Management</span></span>
+          <span id="badgeCheques" class="hidden px-2 py-0.5 text-[10px] font-bold rounded-full bg-rose-500 text-white">0</span>
+        </button>
+        <button data-page="credits" class="nav-link w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition">
+          <span class="flex items-center gap-3"><i class="fa-solid fa-file-invoice-dollar w-5 text-center"></i><span>6. Credit Bills</span></span>
+          <span id="badgeCredits" class="hidden px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-500 text-white">0</span>
+        </button>
+
+        <div class="px-3 pt-4 mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">Fleet &amp; HR</div>
+        <button data-page="vehicles" class="nav-link w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+          <i class="fa-solid fa-truck w-5 text-center"></i>
+          <span>7. Vehicle Management</span>
+        </button>
+        <button data-page="drivers" class="nav-link w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+          <i class="fa-solid fa-id-card-clip w-5 text-center"></i>
+          <span>8. Drivers &amp; Salary</span>
+        </button>
+
+        <div class="px-3 pt-4 mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">Administration</div>
+        <button data-page="security" class="nav-link w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+          <i class="fa-solid fa-shield-halved w-5 text-center"></i>
+          <span>9. Security &amp; Access</span>
+        </button>
+        <button id="navCamerasBtn" data-page="cameras" class="nav-link w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition">
+          <span class="flex items-center gap-3"><i class="fa-solid fa-video w-5 text-center"></i><span>10. Warehouse Cameras</span></span>
+          <span class="px-1.5 py-0.5 text-[9px] font-bold rounded bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/20">ADMIN</span>
+        </button>
+      </nav>
+
+      <div class="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50">
+        <div class="flex items-center gap-3">
+          <div id="userAvatar" class="w-10 h-10 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-sm">AD</div>
+          <div class="flex-1 min-w-0">
+            <div id="userRoleLabel" class="text-sm font-bold text-slate-900 dark:text-white truncate">Administrator</div>
+            <div id="userAccessHint" class="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">Full Permissions</div>
+          </div>
+          <button id="logoutBtn" title="Lock / Logout" class="p-2 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="no-print sticky top-0 z-20 h-16 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 lg:px-6 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="openSidebarBtn" class="lg:hidden p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+            <i class="fa-solid fa-bars text-lg"></i>
+          </button>
+          <div class="min-w-0">
+            <h2 id="pageTitle" class="text-lg font-bold tracking-tight text-slate-900 dark:text-white truncate">Dashboard</h2>
+            <p id="pageSubtitle" class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block truncate">Real-time overview of Ambewela warehouse stock, vehicles, and alerts</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+          <span id="cloudSyncStatus" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
+            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+            <span class="hidden sm:inline">Syncing...</span>
+          </span>
+          <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-medium text-slate-600 dark:text-slate-300">
+            <i class="fa-regular fa-calendar text-indigo-500"></i>
+            <span id="todayDateDisplay"></span>
+          </div>
+          <span id="headerRoleBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">ADMIN</span>
+          <button id="themeToggle" title="Toggle Dark/Light Mode" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-amber-400 transition">
+            <i class="fa-solid fa-moon dark:hidden"></i>
+            <i class="fa-solid fa-sun hidden dark:inline"></i>
+          </button>
+        </div>
+      </header>
+
+      <main id="pageContent" class="flex-1 p-4 lg:p-6 overflow-x-hidden"></main>
+    </div>
+  </div>
+
+  <!-- ===================== REUSABLE MODAL ===================== -->
+  <div id="modalOverlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div id="modalBox" class="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden fade-in">
+      <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="modalTitle" class="text-base font-bold text-slate-900 dark:text-white">Modal Title</h3>
+        <button id="modalCloseBtn" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="modalBody" class="p-6 max-h-[75vh] overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- ===================== TOAST CONTAINER ===================== -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- ===================== APPLICATION LOGIC ===================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    (() => {
+      'use strict';
+
+      const LOCAL_KEY = 'ms_dristibute_ambewela_v3';
+      let currentRole = null; // 'admin' | 'staff'
+      let currentPage = 'dashboard';
+      let selectedVehicleId = 'WP-KA-1001';
+      let vehicleTab = 'fuel'; // 'fuel' | 'service' | 'damage'
+      let dashboardChart = null;
+      let isSaving = false;
+
+      // Firebase handles
+      const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+      let firestoreDb = null;
+      let auth = null;
+      let currentUser = null;
+      let stateDocRef = null;
+
+      // Utility Helpers
+      const todayISO = () => new Date().toISOString().split('T')[0];
+      const daysAgoISO = (n) => {
+        const d = new Date();
+        d.setDate(d.getDate() - n);
+        return d.toISOString().split('T')[0];
+      };
+      const daysBetween = (dateStr) => {
+        if (!dateStr) return 0;
+        const d1 = new Date(dateStr);
+        const d2 = new Date(todayISO());
+        return Math.floor((d2 - d1) / (1000 * 60 * 60 * 24));
+      };
+      const formatLKR = (val) => {
+        const num = Number(val || 0);
+        return 'LKR ' + num.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      };
+      const formatShortLKR = (val) => {
+        const num = Number(val || 0);
+        return 'LKR ' + num.toLocaleString('en-LK', { maximumFractionDigits: 0 });
+      };
+      const uid = (prefix = 'ID') => prefix + '-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+      const esc = (str) => String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+      function copyText(text, label = 'Copied') {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          showToast(`${label} copied to clipboard!`, 'success');
+        } catch (e) {
+          showToast('Unable to copy text.', 'error');
+        }
+      }
+
+      // Default Seed Database — Clean Empty Product Catalog, Orders & Daily Sales
+      function getSeedData() {
+        return {
+          passwords: {
+            admin: 'admin123',
+            staff: 'staff123'
+          },
+          vehicles: [
+            { id: 'WP-KA-1001', label: 'WP-KA-1001 (Colombo North)' },
+            { id: 'WP-KA-1002', label: 'WP-KA-1002 (Gampaha)' },
+            { id: 'WP-KA-1003', label: 'WP-KA-1003 (Kandy Road)' },
+            { id: 'WP-KA-1004', label: 'WP-KA-1004 (Kalutara)' },
+            { id: 'WP-KA-1005', label: 'WP-KA-1005 (Negombo)' },
+            { id: 'WP-KA-1006', label: 'WP-KA-1006 (Kotte / Maharagama)' },
+            { id: 'WP-KA-1007', label: 'WP-KA-1007 (Wattala / Ja-Ela)' }
+          ],
+          products: [],
+          orders: [],
+          dailySales: [],
+          cameras: [
+            { id: 'CAM-1', channel: 1, name: 'Main Loading Bay', serial: '', verifyCode: '', streamUrl: '', status: 'Configured' },
+            { id: 'CAM-2', channel: 2, name: 'Ambewela Cold Room', serial: '', verifyCode: '', streamUrl: '', status: 'Configured' },
+            { id: 'CAM-3', channel: 3, name: 'Warehouse Entrance Gate', serial: '', verifyCode: '', streamUrl: '', status: 'Configured' },
+            { id: 'CAM-4', channel: 4, name: 'Office & Dispatch Desk', serial: '', verifyCode: '', streamUrl: '', status: 'Configured' }
+          ],
+          cheques: [
+            { id: 'CHQ-501', shopName: 'Keells Super - Kiribathgoda', vehicleId: 'WP-KA-1002', chequeNo: '884512', bank: 'Commercial Bank', amount: 145000, chequeDate: daysAgoISO(19), depositDate: daysAgoISO(5), status: 'Pending' },
+            { id: 'CHQ-502', shopName: 'Cargills Food City - Gampaha', vehicleId: 'WP-KA-1002', chequeNo: '774109', bank: 'BOC', amount: 98500, chequeDate: daysAgoISO(10), depositDate: todayISO(), status: 'Pending' },
+            { id: 'CHQ-503', shopName: 'Lanka Sathosa - Nugegoda', vehicleId: 'WP-KA-1006', chequeNo: '662391', bank: 'Sampath Bank', amount: 74000, chequeDate: daysAgoISO(6), depositDate: todayISO(), status: 'Pending' },
+            { id: 'CHQ-504', shopName: 'Arpico Daily - Negombo', vehicleId: 'WP-KA-1005', chequeNo: '991204', bank: 'HNB', amount: 112000, chequeDate: daysAgoISO(8), depositDate: daysAgoISO(2), status: 'Deposited' },
+            { id: 'CHQ-505', shopName: 'New City Stores - Kalutara', vehicleId: 'WP-KA-1004', chequeNo: '551029', bank: 'Peoples Bank', amount: 64000, chequeDate: daysAgoISO(16), depositDate: daysAgoISO(1), status: 'Pending' }
+          ],
+          creditBills: [
+            {
+              id: 'CR-301', billNo: 'INV-8810', shopName: 'Supiri Mart - Peliyagoda', vehicleId: 'WP-KA-1001',
+              totalAmount: 125000, billDate: daysAgoISO(21),
+              payments: [
+                { id: 'PAY-1', date: daysAgoISO(14), amount: 40000, note: '1st part cash' },
+                { id: 'PAY-2', date: daysAgoISO(7), amount: 25000, note: '2nd part cash' }
+              ]
+            },
+            {
+              id: 'CR-302', billNo: 'INV-8819', shopName: 'Siriwardena Grocers - Kadawatha', vehicleId: 'WP-KA-1003',
+              totalAmount: 84000, billDate: daysAgoISO(17),
+              payments: [{ id: 'PAY-3', date: daysAgoISO(10), amount: 20000, note: 'Part payment' }]
+            },
+            {
+              id: 'CR-303', billNo: 'INV-8834', shopName: 'Perera Super - Maharagama', vehicleId: 'WP-KA-1006',
+              totalAmount: 96000, billDate: daysAgoISO(5),
+              payments: [{ id: 'PAY-4', date: daysAgoISO(2), amount: 50000, note: 'Bank transfer' }]
+            },
+            {
+              id: 'CR-304', billNo: 'INV-8840', shopName: 'Ocean View Mini Mart - Negombo', vehicleId: 'WP-KA-1005',
+              totalAmount: 68000, billDate: daysAgoISO(3),
+              payments: [{ id: 'PAY-5', date: daysAgoISO(1), amount: 68000, note: 'Full settlement' }]
+            }
+          ],
+          vehicleLogs: {
+            fuel: [
+              { id: 'FL-1', vehicleId: 'WP-KA-1001', date: daysAgoISO(2), liters: 38, cost: 14820, odometer: 48210 },
+              { id: 'FL-2', vehicleId: 'WP-KA-1002', date: daysAgoISO(1), liters: 42, cost: 16380, odometer: 51940 },
+              { id: 'FL-3', vehicleId: 'WP-KA-1003', date: todayISO(), liters: 30, cost: 11700, odometer: 39100 }
+            ],
+            service: [
+              { id: 'SV-1', vehicleId: 'WP-KA-1001', date: daysAgoISO(18), type: 'Full Engine Service & Oil Filter', cost: 28500, nextService: '53,000 km' },
+              { id: 'SV-2', vehicleId: 'WP-KA-1004', date: daysAgoISO(12), type: 'Brake Pad Replacement', cost: 19200, nextService: '60,000 km' }
+            ],
+            damage: [
+              { id: 'DM-1', vehicleId: 'WP-KA-1002', date: daysAgoISO(9), desc: 'Side mirror cracked during unloading', cost: 8500, status: 'Repaired' },
+              { id: 'DM-2', vehicleId: 'WP-KA-1005', date: daysAgoISO(3), desc: 'Rear door hinge dent', cost: 12000, status: 'Pending' }
+            ]
+          },
+          drivers: [
+            { id: 'DR-1', name: 'Kamal Perera', vehicleId: 'WP-KA-1001', phone: '077 234 5678', baseSalary: 85000, advances: [{ id: 'ADV-1', date: daysAgoISO(10), amount: 15000, note: 'Mid-month advance' }], salaryHistory: [] },
+            { id: 'DR-2', name: 'Nimal Silva', vehicleId: 'WP-KA-1002', phone: '071 876 5432', baseSalary: 82000, advances: [{ id: 'ADV-2', date: daysAgoISO(12), amount: 10000, note: 'Medical expense' }, { id: 'ADV-3', date: daysAgoISO(4), amount: 8000, note: 'Daily cash advance' }], salaryHistory: [] },
+            { id: 'DR-3', name: 'Sunil Jayawardena', vehicleId: 'WP-KA-1003', phone: '076 345 1122', baseSalary: 80000, advances: [], salaryHistory: [] },
+            { id: 'DR-4', name: 'Roshan Fernando', vehicleId: 'WP-KA-1004', phone: '077 998 4411', baseSalary: 78000, advances: [{ id: 'ADV-4', date: daysAgoISO(6), amount: 12000, note: 'Festival advance' }], salaryHistory: [] },
+            { id: 'DR-5', name: 'Chamara Bandara', vehicleId: 'WP-KA-1005', phone: '070 443 8822', baseSalary: 80000, advances: [], salaryHistory: [] },
+            { id: 'DR-6', name: 'Ruwan Kumara', vehicleId: 'WP-KA-1006', phone: '075 667 3399', baseSalary: 82000, advances: [{ id: 'ADV-5', date: daysAgoISO(2), amount: 5000, note: 'Cash advance' }], salaryHistory: [] },
+            { id: 'DR-7', name: 'Dinesh Lakmal', vehicleId: 'WP-KA-1007', phone: '072 554 7700', baseSalary: 79000, advances: [], salaryHistory: [] }
+          ]
+        };
+      }
+
+      function normalizeDB(data) {
+        const seed = getSeedData();
+        const out = { ...seed, ...(data || {}) };
+        out.passwords = { admin: 'admin123', staff: 'staff123', ...(out.passwords || {}) };
+        out.vehicles = Array.isArray(out.vehicles) ? out.vehicles : [];
+        out.products = Array.isArray(out.products) ? out.products : [];
+        out.orders = Array.isArray(out.orders) ? out.orders : [];
+        out.dailySales = Array.isArray(out.dailySales) ? out.dailySales : [];
+        out.cameras = Array.isArray(out.cameras) && out.cameras.length === 4 ? out.cameras : seed.cameras;
+        out.cheques = Array.isArray(out.cheques) ? out.cheques : [];
+        out.creditBills = Array.isArray(out.creditBills) ? out.creditBills : [];
+        out.drivers = Array.isArray(out.drivers) ? out.drivers : [];
+        out.vehicleLogs = out.vehicleLogs || { fuel: [], service: [], damage: [] };
+        out.vehicleLogs.fuel = Array.isArray(out.vehicleLogs.fuel) ? out.vehicleLogs.fuel : [];
+        out.vehicleLogs.service = Array.isArray(out.vehicleLogs.service) ? out.vehicleLogs.service : [];
+        out.vehicleLogs.damage = Array.isArray(out.vehicleLogs.damage) ? out.vehicleLogs.damage : [];
+        out.products.forEach(p => {
+          p.company = 'Ambewela';
+          p.openingStock = Number(p.openingStock || 0);
+          p.stockIn = Number(p.stockIn || 0);
+          p.stockOut = Number(p.stockOut || 0);
+          p.returns = Number(p.returns || 0);
+          p.currentStock = Number(p.currentStock || 0);
+          p.unitPrice = Number(p.unitPrice || 0);
+          if (typeof p.lowStockThreshold !== 'number') p.lowStockThreshold = 200;
+        });
+        out.drivers.forEach(d => {
+          if (!Array.isArray(d.salaryHistory)) d.salaryHistory = [];
+          if (!Array.isArray(d.advances)) d.advances = [];
+        });
+        return out;
+      }
+
+      function loadLocalDB() {
+        try {
+          const raw = localStorage.getItem(LOCAL_KEY);
+          if (raw) return normalizeDB(JSON.parse(raw));
+        } catch (e) { /* ignore */ }
+        return getSeedData();
+      }
+
+      let db = loadLocalDB();
+
+      function setSyncStatus(state, text) {
+        const headerBadge = document.getElementById('cloudSyncStatus');
+        const loginBadge = document.getElementById('loginSyncBadge');
+        const styles = {
+          synced: {
+            header: 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
+            dot: 'w-2 h-2 rounded-full bg-emerald-500',
+            login: 'mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
+          },
+          syncing: {
+            header: 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300',
+            dot: 'w-2 h-2 rounded-full bg-amber-500 animate-pulse',
+            login: 'mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300'
+          },
+          local: {
+            header: 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300',
+            dot: 'w-2 h-2 rounded-full bg-indigo-500',
+            login: 'mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300'
+          }
+        };
+        const s = styles[state] || styles.local;
+        if (headerBadge) {
+          headerBadge.className = s.header;
+          headerBadge.innerHTML = `<span class="${s.dot}"></span><span class="hidden sm:inline">${text}</span>`;
+        }
+        if (loginBadge) {
+          loginBadge.className = s.login;
+          loginBadge.innerHTML = `<span class="${s.dot}"></span><span>${text}</span>`;
+        }
+      }
+
+      async function saveDB() {
+        updateBadges();
+        try {
+          localStorage.setItem(LOCAL_KEY, JSON.stringify(db));
+        } catch (e) { /* ignore quota */ }
+
+        if (!currentUser || !stateDocRef) {
+          setSyncStatus('local', 'Local Saved');
+          return;
+        }
+        try {
+          isSaving = true;
+          setSyncStatus('syncing', 'Saving...');
+          await setDoc(stateDocRef, { payload: JSON.stringify(db), updatedAt: new Date().toISOString() });
+          setSyncStatus('synced', 'Cloud Synced');
+        } catch (err) {
+          console.error('Cloud save error:', err);
+          setSyncStatus('local', 'Local Saved');
+        } finally {
+          isSaving = false;
+        }
+      }
+
+      async function initCloud() {
+        try {
+          if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+            setSyncStatus('local', 'Local Mode');
+            return;
+          }
+          const firebaseConfig = JSON.parse(__firebase_config);
+          const app = initializeApp(firebaseConfig);
+          firestoreDb = getFirestore(app);
+          auth = getAuth(app);
+
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            const cred = await signInWithCustomToken(auth, __initial_auth_token);
+            currentUser = cred.user;
+          } else {
+            const cred = await signInAnonymously(auth);
+            currentUser = cred.user;
+          }
+
+          if (!currentUser) {
+            setSyncStatus('local', 'Local Mode');
+            return;
+          }
+
+          stateDocRef = doc(firestoreDb, 'artifacts', appId, 'public', 'data', 'ms_dristibute_state', 'main');
+
+          onSnapshot(
+            stateDocRef,
+            async (snap) => {
+              if (snap.exists()) {
+                const data = snap.data();
+                if (data && data.payload && !isSaving) {
+                  try {
+                    db = normalizeDB(JSON.parse(data.payload));
+                    try { localStorage.setItem(LOCAL_KEY, JSON.stringify(db)); } catch (e) {}
+                    updateBadges();
+                    if (currentRole) navigateTo(currentPage, true);
+                  } catch (e) {
+                    console.error('Parse error:', e);
+                  }
+                }
+                setSyncStatus('synced', 'Cloud Synced');
+              } else {
+                await saveDB();
+              }
+            },
+            (error) => {
+              console.error('Snapshot listener error:', error);
+              setSyncStatus('local', 'Local Mode');
+            }
+          );
+        } catch (err) {
+          console.error('Cloud init error:', err);
+          setSyncStatus('local', 'Local Mode');
+        }
+      }
+
+      // Toast Notification
+      function showToast(msg, type = 'success') {
+        const colors = {
+          success: 'bg-emerald-600 text-white',
+          error: 'bg-rose-600 text-white',
+          warning: 'bg-amber-500 text-white',
+          info: 'bg-indigo-600 text-white'
+        };
+        const icons = {
+          success: 'fa-circle-check',
+          error: 'fa-circle-xmark',
+          warning: 'fa-triangle-exclamation',
+          info: 'fa-circle-info'
+        };
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg text-sm font-medium ${colors[type] || colors.info} fade-in`;
+        el.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${esc(msg)}</span>`;
+        document.getElementById('toastContainer').appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(8px)';
+          el.style.transition = 'all 0.25s ease';
+          setTimeout(() => el.remove(), 250);
+        }, 3200);
+      }
+
+      // Modal Helpers
+      function openModal(title, bodyHTML) {
+        document.getElementById('modalTitle').textContent = title;
+        document.getElementById('modalBody').innerHTML = bodyHTML;
+        const overlay = document.getElementById('modalOverlay');
+        overlay.classList.remove('hidden');
+        overlay.classList.add('flex');
+      }
+      function closeModal() {
+        const overlay = document.getElementById('modalOverlay');
+        overlay.classList.add('hidden');
+        overlay.classList.remove('flex');
+      }
+      document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+      document.getElementById('modalOverlay').addEventListener('click', (e) => {
+        if (e.target.id === 'modalOverlay') closeModal();
+      });
+
+      function openConfirmModal(title, message, confirmLabel, onConfirm) {
+        openModal(title, `
+          <div class="space-y-4">
+            <p class="text-sm text-slate-600 dark:text-slate-300">${message}</p>
+            <div class="flex items-center justify-end gap-2 pt-2">
+              <button type="button" id="confirmCancelBtn" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold transition">Cancel</button>
+              <button type="button" id="confirmAcceptBtn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-sm transition">${esc(confirmLabel)}</button>
+            </div>
+          </div>
+        `);
+        document.getElementById('confirmCancelBtn').addEventListener('click', closeModal);
+        document.getElementById('confirmAcceptBtn').addEventListener('click', () => {
+          closeModal();
+          onConfirm();
+        });
+      }
+
+      // Role Permission Guard
+      const isAdmin = () => currentRole === 'admin';
+      function requireAdmin(actionLabel = 'perform this action') {
+        if (!isAdmin()) {
+          showToast(`Access Denied: Only Administrator can ${actionLabel}.`, 'error');
+          return false;
+        }
+        return true;
+      }
+
+      function updateBadges() {
+        const overdueCheques = db.cheques.filter(c => c.status === 'Pending' && daysBetween(c.chequeDate) > 14).length;
+        const overdueCredits = db.creditBills.filter(b => {
+          const paid = (b.payments || []).reduce((s, p) => s + Number(p.amount), 0);
+          return (b.totalAmount - paid) > 0 && daysBetween(b.billDate) > 14;
+        }).length;
+        const bc = document.getElementById('badgeCheques');
+        const br = document.getElementById('badgeCredits');
+        if (bc) {
+          bc.textContent = overdueCheques;
+          bc.classList.toggle('hidden', overdueCheques === 0);
+        }
+        if (br) {
+          br.textContent = overdueCredits;
+          br.classList.toggle('hidden', overdueCredits === 0);
+        }
+      }
+
+      // Theme Toggle
+      function toggleTheme() {
+        document.documentElement.classList.toggle('dark');
+        if (currentPage === 'dashboard') renderDashboardChart();
+      }
+      document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+      document.getElementById('loginThemeToggle').addEventListener('click', toggleTheme);
+
+      // Mobile Sidebar
+      const sidebar = document.getElementById('sidebar');
+      const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+      const toggleSidebar = (show) => {
+        sidebar.classList.toggle('-translate-x-full', !show);
+        sidebarBackdrop.classList.toggle('hidden', !show);
+      };
+      document.getElementById('openSidebarBtn').addEventListener('click', () => toggleSidebar(true));
+      document.getElementById('closeSidebarBtn').addEventListener('click', () => toggleSidebar(false));
+      sidebarBackdrop.addEventListener('click', () => toggleSidebar(false));
+
+      // Login Screen Logic
+      document.querySelectorAll('.role-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const role = btn.dataset.role;
+          document.getElementById('loginRole').value = role;
+          document.querySelectorAll('.role-btn').forEach(b => {
+            b.className = 'role-btn flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 hover:border-indigo-400 text-slate-600 dark:text-slate-300 font-semibold text-sm transition';
+          });
+          btn.className = 'role-btn flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 font-semibold text-sm transition';
+          document.getElementById('loginError').classList.add('hidden');
+        });
+      });
+
+      document.getElementById('toggleLoginPw').addEventListener('click', () => {
+        const inp = document.getElementById('loginPassword');
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+      });
+
+      document.getElementById('loginForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const role = document.getElementById('loginRole').value;
+        const pw = document.getElementById('loginPassword').value;
+        const err = document.getElementById('loginError');
+        if (pw === db.passwords[role]) {
+          currentRole = role;
+          document.getElementById('loginScreen').classList.add('hidden');
+          document.getElementById('appShell').classList.remove('hidden');
+          document.getElementById('loginPassword').value = '';
+          err.classList.add('hidden');
+          applyRoleUI();
+          navigateTo('dashboard');
+          showToast(`Signed in as ${role === 'admin' ? 'Administrator' : 'Local Staff'}`, 'success');
+        } else {
+          err.textContent = 'Incorrect password. Please try again.';
+          err.classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('logoutBtn').addEventListener('click', () => {
+        currentRole = null;
+        document.getElementById('appShell').classList.add('hidden');
+        document.getElementById('loginScreen').classList.remove('hidden');
+      });
+
+      function applyRoleUI() {
+        const admin = isAdmin();
+        document.getElementById('userAvatar').textContent = admin ? 'AD' : 'ST';
+        document.getElementById('userAvatar').className = `w-10 h-10 rounded-full ${admin ? 'bg-indigo-600' : 'bg-slate-600'} text-white flex items-center justify-center font-bold text-sm`;
+        document.getElementById('userRoleLabel').textContent = admin ? 'Administrator' : 'Local Staff';
+        document.getElementById('userAccessHint').textContent = admin ? 'Full Permissions' : 'Restricted Mode';
+        document.getElementById('userAccessHint').className = `text-[11px] font-medium ${admin ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`;
+        const badge = document.getElementById('headerRoleBadge');
+        badge.textContent = admin ? 'ADMIN' : 'LOCAL STAFF';
+        badge.className = admin
+          ? 'px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300'
+          : 'px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300';
+        const camBtn = document.getElementById('navCamerasBtn');
+        if (camBtn) camBtn.classList.toggle('hidden', !admin);
+      }
+
+      const PAGE_META = {
+        dashboard: ['1. Dashboard', 'Ambewela warehouse stock, top vehicles, order status & sales trends'],
+        orders: ['2. Order Value & Add Stock', 'Track Ambewela supplier orders and add received stock to warehouse'],
+        dailysales: ['3. Daily Vehicle Sale', 'Morning vehicle load & evening remaining stock count to auto-calculate sales'],
+        remaining: ['4. Remaining Stock', 'Live Ambewela inventory with edit, delete & quick warehouse top-up'],
+        cheques: ['5. Cheque Management', '14+ day overdue alerts & daily deposit WhatsApp summary'],
+        credits: ['6. Credit Bills', '14+ day overdue bills & part-part shop payment tracking'],
+        vehicles: ['7. Vehicle Management', 'Per-vehicle fuel, service, damage records, Add & Delete Vehicle'],
+        drivers: ['8. Drivers & Salary', 'Add/Delete drivers, record advances (Admin & Staff) & salary history'],
+        security: ['9. Security & Access Control', 'Role permissions matrix, password updates & JSON backup'],
+        cameras: ['10. Warehouse Cameras (Hik-Connect)', 'Administrator-only 4-channel CCTV & Hik-Connect portal integration']
+      };
+
+      document.querySelectorAll('.nav-link').forEach(btn => {
+        btn.addEventListener('click', () => {
+          navigateTo(btn.dataset.page);
+          toggleSidebar(false);
+        });
+      });
+
+      function navigateTo(page, silent = false) {
+        currentPage = page;
+        const [title, sub] = PAGE_META[page] || ['MS Dristibute', ''];
+        document.getElementById('pageTitle').textContent = title;
+        document.getElementById('pageSubtitle').textContent = sub;
+
+        document.querySelectorAll('.nav-link').forEach(btn => {
+          const active = btn.dataset.page === page;
+          if (btn.id === 'navCamerasBtn' && !isAdmin()) return;
+          btn.className = active
+            ? 'nav-link w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white shadow-md shadow-indigo-500/20 transition'
+            : 'nav-link w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
+        });
+
+        updateBadges();
+        const container = document.getElementById('pageContent');
+        container.innerHTML = '';
+        if (!silent) {
+          container.classList.remove('fade-in');
+          void container.offsetWidth;
+          container.classList.add('fade-in');
+        }
+
+        switch (page) {
+          case 'dashboard': renderDashboard(container); break;
+          case 'orders': renderOrders(container); break;
+          case 'dailysales': renderDailySales(container); break;
+          case 'remaining': renderRemainingStock(container); break;
+          case 'cheques': renderCheques(container); break;
+          case 'credits': renderCredits(container); break;
+          case 'vehicles': renderVehicles(container); break;
+          case 'drivers': renderDrivers(container); break;
+          case 'security': renderSecurity(container); break;
+          case 'cameras': renderCameras(container); break;
+        }
+      }
+
+      function computeTopVehicles() {
+        const creditByVeh = {};
+        db.creditBills.forEach(b => { creditByVeh[b.vehicleId] = (creditByVeh[b.vehicleId] || 0) + Number(b.totalAmount || 0); });
+        const chequeByVeh = {};
+        db.cheques.forEach(c => { chequeByVeh[c.vehicleId] = (chequeByVeh[c.vehicleId] || 0) + Number(c.amount || 0); });
+        const returnByVeh = {};
+        db.dailySales.forEach(o => { returnByVeh[o.vehicleId] = (returnByVeh[o.vehicleId] || 0) + Number(o.returnValue || 0); });
+        const topOf = (map) => {
+          const entries = Object.entries(map).sort((a, b) => b[1] - a[1]);
+          return entries.length ? { id: entries[0][0], value: entries[0][1] } : { id: 'N/A', value: 0 };
+        };
+        return { credit: topOf(creditByVeh), cheque: topOf(chequeByVeh), returns: topOf(returnByVeh) };
+      }
+
+      // =========================================================================
+      // PAGE 1: DASHBOARD
+      // =========================================================================
+      function renderDashboard(el) {
+        const top = computeTopVehicles();
+        const orderStats = {
+          pending: db.orders.filter(o => o.status === 'Pending'),
+          approved: db.orders.filter(o => o.status === 'Approved'),
+          received: db.orders.filter(o => o.status === 'Received')
+        };
+        const totalOrderValue = db.orders.reduce((s, o) => s + Number(o.totalValue || 0), 0);
+
+        el.innerHTML = `
+          <div class="mb-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+              <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Ambewela Warehouse Stock Overview</h3>
+              <div class="flex items-center gap-3">
+                <button onclick="window._openProductModal()" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline whitespace-nowrap"><i class="fa-solid fa-plus mr-1"></i>Add Ambewela Product</button>
+                <button onclick="window._nav('remaining')" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline whitespace-nowrap">Manage Stock <i class="fa-solid fa-arrow-right ml-1"></i></button>
+              </div>
+            </div>
+            ${db.products.length ? `
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+                ${db.products.map(p => {
+                  const threshold = Number(p.lowStockThreshold || 200);
+                  const low = p.currentStock < threshold;
+                  return `
+                    <div class="rounded-2xl bg-white dark:bg-slate-900 border ${low ? 'border-amber-400 dark:border-amber-600' : 'border-slate-200 dark:border-slate-800'} p-4 shadow-sm hover:shadow-md transition">
+                      <div class="flex items-center justify-between mb-2">
+                        <div class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                          <i class="fa-solid ${p.icon || 'fa-box'} text-lg"></i>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${low ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'}">${low ? 'LOW' : 'OK'}</span>
+                      </div>
+                      <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-semibold bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 mb-1">Ambewela</span>
+                      <div class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">${esc(p.name)}</div>
+                      <div class="text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5">${Number(p.currentStock).toLocaleString()} <span class="text-xs font-medium text-slate-400">units</span></div>
+                      <div class="text-[11px] text-slate-400 mt-1">Value: ${formatShortLKR(p.currentStock * p.unitPrice)}</div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            ` : `
+              <div class="rounded-2xl bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center">
+                <i class="fa-solid fa-box-open text-3xl text-slate-400 mb-2"></i>
+                <p class="text-sm font-bold text-slate-700 dark:text-slate-200">No Ambewela Products Added Yet</p>
+                <p class="text-xs text-slate-500 mt-1 mb-4">Your catalog starts clean. Add your own Ambewela products to track stock, orders, and daily vehicle sales.</p>
+                <button onclick="window._openProductModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
+                  <i class="fa-solid fa-plus mr-1.5"></i>Add Ambewela Product
+                </button>
+              </div>
+            `}
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+            <div class="rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-700 text-white p-5 shadow-lg shadow-indigo-500/20">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-indigo-100">Highest Credit Bill Vehicle</span>
+                <i class="fa-solid fa-file-invoice-dollar text-indigo-200 text-lg"></i>
+              </div>
+              <div class="text-2xl font-extrabold mt-2">${esc(top.credit.id)}</div>
+              <div class="text-sm font-medium text-indigo-100 mt-1">${formatLKR(top.credit.value)}</div>
+            </div>
+
+            <div class="rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white p-5 shadow-lg shadow-emerald-500/20">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-emerald-100">Highest Cheque Sale Vehicle</span>
+                <i class="fa-solid fa-money-check-dollar text-emerald-200 text-lg"></i>
+              </div>
+              <div class="text-2xl font-extrabold mt-2">${esc(top.cheque.id)}</div>
+              <div class="text-sm font-medium text-emerald-100 mt-1">${formatLKR(top.cheque.value)}</div>
+            </div>
+
+            <div class="rounded-2xl bg-gradient-to-br from-rose-600 to-orange-600 text-white p-5 shadow-lg shadow-rose-500/20">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-rose-100">Highest Return Value Vehicle</span>
+                <i class="fa-solid fa-rotate-left text-rose-200 text-lg"></i>
+              </div>
+              <div class="text-2xl font-extrabold mt-2">${esc(top.returns.id)}</div>
+              <div class="text-sm font-medium text-rose-100 mt-1">${formatLKR(top.returns.value)}</div>
+            </div>
+
+            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Order Status Summary</span>
+                <i class="fa-solid fa-cart-flatbed text-indigo-500 text-lg"></i>
+              </div>
+              <div class="text-xl font-extrabold text-slate-900 dark:text-white mt-2">${formatShortLKR(totalOrderValue)}</div>
+              <div class="flex flex-wrap gap-1.5 mt-2">
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300">Pending: ${orderStats.pending.length}</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300">Approved: ${orderStats.approved.length}</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">Received: ${orderStats.received.length}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+              <div>
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">Vehicle Sold Sales Performance</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Total Ambewela sold sales value (LKR) vs product returns (LKR) across each delivery vehicle</p>
+              </div>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                <i class="fa-solid fa-chart-line"></i> Live Line Chart
+              </span>
+            </div>
+            <div class="relative h-72 sm:h-80 w-full">
+              <canvas id="vehicleSalesChart"></canvas>
+            </div>
+          </div>
+        `;
+        renderDashboardChart();
+      }
+
+      function renderDashboardChart() {
+        const canvas = document.getElementById('vehicleSalesChart');
+        if (!canvas || typeof Chart === 'undefined') return;
+        if (dashboardChart) dashboardChart.destroy();
+        const isDark = document.documentElement.classList.contains('dark');
+        const labels = db.vehicles.length ? db.vehicles.map(v => v.id) : ['No Vehicles'];
+        const salesData = db.vehicles.length
+          ? labels.map(vid => db.dailySales.filter(o => o.vehicleId === vid && o.status === 'Completed').reduce((s, o) => s + Number(o.saleValue || 0), 0))
+          : [0];
+        const returnsData = db.vehicles.length
+          ? labels.map(vid => db.dailySales.filter(o => o.vehicleId === vid && o.status === 'Completed').reduce((s, o) => s + Number(o.returnValue || 0), 0))
+          : [0];
+
+        dashboardChart = new Chart(canvas, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'Sold Sales (LKR)',
+                data: salesData,
+                borderColor: '#4f46e5',
+                backgroundColor: 'rgba(79, 70, 229, 0.14)',
+                borderWidth: 3,
+                tension: 0.35,
+                fill: true,
+                pointRadius: 5,
+                pointBackgroundColor: '#4f46e5'
+              },
+              {
+                label: 'Product Returns (LKR)',
+                data: returnsData,
+                borderColor: '#f43f5e',
+                backgroundColor: 'rgba(244, 63, 94, 0.10)',
+                borderWidth: 2,
+                borderDash: [5, 5],
+                tension: 0.35,
+                fill: false,
+                pointRadius: 4,
+                pointBackgroundColor: '#f43f5e'
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { labels: { color: isDark ? '#cbd5e1' : '#334155', font: { family: 'Inter', weight: '600' } } },
+              tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${formatLKR(ctx.parsed.y)}` } }
+            },
+            scales: {
+              x: { ticks: { color: isDark ? '#94a3b8' : '#64748b' }, grid: { color: isDark ? '#1e293b' : '#f1f5f9' } },
+              y: {
+                beginAtZero: true,
+                ticks: { color: isDark ? '#94a3b8' : '#64748b', callback: v => 'LKR ' + (v / 1000) + 'k' },
+                grid: { color: isDark ? '#1e293b' : '#f1f5f9' }
+              }
+            }
+          }
+        });
+      }
+
+      // =========================================================================
+      // PAGE 2: ORDER VALUE & ADD STOCK
+      // =========================================================================
+      function renderOrders(el) {
+        const hasProducts = db.products.length > 0;
+        const totalOrdersVal = db.orders.reduce((s, o) => s + Number(o.totalValue || 0), 0);
+
+        el.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-xs font-bold">
+              <i class="fa-solid fa-cow"></i> Brand: Ambewela Products Only
+            </span>
+            <button onclick="window._openProductModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
+              <i class="fa-solid fa-box-open mr-1.5"></i>Add Ambewela Product
+            </button>
+          </div>
+
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm mb-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 class="text-base font-bold">Ambewela Product Catalog</h3>
+              <span class="text-xs text-slate-400">${db.products.length} product(s)</span>
+            </div>
+            ${hasProducts ? `
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                  <thead class="text-xs uppercase text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th class="py-2 pr-3">Product</th>
+                      <th class="py-2 pr-3">Category</th>
+                      <th class="py-2 pr-3 text-right">Unit Price</th>
+                      <th class="py-2 pr-3 text-right">Warehouse Stock</th>
+                      <th class="py-2 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    ${db.products.map(p => `
+                      <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <td class="py-2.5 pr-3 font-semibold">${esc(p.name)}</td>
+                        <td class="py-2.5 pr-3 text-slate-500 text-xs">${esc(p.category || 'Dairy')}</td>
+                        <td class="py-2.5 pr-3 text-right font-medium">${formatShortLKR(p.unitPrice)}</td>
+                        <td class="py-2.5 pr-3 text-right font-bold ${p.currentStock < (p.lowStockThreshold || 200) ? 'text-amber-600' : ''}">${Number(p.currentStock).toLocaleString()}</td>
+                        <td class="py-2.5 text-right whitespace-nowrap">
+                          ${isAdmin() ? `
+                            <button onclick="window._openProductModal('${p.id}')" title="Edit Product" class="p-1.5 rounded-lg text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950"><i class="fa-solid fa-pen-to-square"></i></button>
+                            <button onclick="window._deleteProduct('${p.id}')" title="Delete Product" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950"><i class="fa-solid fa-trash-can"></i></button>
+                          ` : `<span class="text-[11px] text-slate-400"><i class="fa-solid fa-lock mr-1"></i>Admin</span>`}
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            ` : `
+              <div class="p-6 text-center rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-dashed border-slate-300 dark:border-slate-700">
+                <p class="text-xs text-slate-500 mb-3">No Ambewela products added yet. Add your first product to start creating supplier orders.</p>
+                <button onclick="window._openProductModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">
+                  <i class="fa-solid fa-plus mr-1"></i>Add Ambewela Product
+                </button>
+              </div>
+            `}
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm h-fit">
+              <h3 class="text-base font-bold mb-4 flex items-center gap-2"><i class="fa-solid fa-plus-circle text-indigo-500"></i>New Supplier Order</h3>
+              ${hasProducts ? `
+                <form id="orderForm" class="space-y-3">
+                  <div>
+                    <label class="text-xs font-semibold text-slate-500">Order Date</label>
+                    <input type="date" id="ordDate" value="${todayISO()}" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:border-indigo-500" />
+                  </div>
+                  <div>
+                    <label class="text-xs font-semibold text-slate-500">Ambewela Product</label>
+                    <select id="ordProduct" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:border-indigo-500">
+                      ${db.products.map(p => `<option value="${p.id}" data-price="${p.unitPrice}">${esc(p.name)} (${formatShortLKR(p.unitPrice)})</option>`).join('')}
+                    </select>
+                  </div>
+                  <div class="grid grid-cols-2 gap-3">
+                    <div>
+                      <label class="text-xs font-semibold text-slate-500">Quantity</label>
+                      <input type="number" id="ordQty" min="1" value="100" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:border-indigo-500" />
+                    </div>
+                    <div>
+                      <label class="text-xs font-semibold text-slate-500">Unit Price (LKR)</label>
+                      <input type="number" id="ordPrice" min="1" value="${db.products[0].unitPrice}" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:border-indigo-500" />
+                    </div>
+                  </div>
+                  <div>
+                    <label class="text-xs font-semibold text-slate-500">Status</label>
+                    <select id="ordStatus" class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:border-indigo-500">
+                      <option value="Pending">Pending</option>
+                      <option value="Approved">Approved</option>
+                      <option value="Received">Received</option>
+                    </select>
+                  </div>
+                  <div class="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-xs flex justify-between font-bold text-indigo-700 dark:text-indigo-300">
+                    <span>Estimated Total:</span>
+                    <span id="ordPreviewTotal">${formatLKR(100 * db.products[0].unitPrice)}</span>
+                  </div>
+                  <button type="submit" class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 text-sm shadow-md transition">Create Order</button>
+                </form>
+              ` : `
+                <div class="p-5 text-center rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-dashed border-slate-300 dark:border-slate-700">
+                  <p class="text-xs text-slate-500 mb-3">Add an Ambewela product first to enable supplier orders.</p>
+                  <button onclick="window._openProductModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">
+                    <i class="fa-solid fa-plus mr-1"></i>Add Ambewela Product
+                  </button>
+                </div>
+              `}
+            </div>
+
+            <div class="lg:col-span-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <h3 class="text-base font-bold">Orders List</h3>
+                <span class="px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-bold">Total Value: ${formatLKR(totalOrdersVal)}</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                  <thead class="text-xs uppercase text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th class="py-2.5 pr-3">Order / Date</th>
+                      <th class="py-2.5 pr-3">Product</th>
+                      <th class="py-2.5 pr-3 text-right">Qty</th>
+                      <th class="py-2.5 pr-3 text-right">Total Value</th>
+                      <th class="py-2.5 pr-3">Status</th>
+                      <th class="py-2.5 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    ${db.orders.length ? db.orders.map(o => `
+                      <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <td class="py-3 pr-3"><div class="font-semibold">${esc(o.id)}</div><div class="text-xs text-slate-400">${esc(o.date)}</div></td>
+                        <td class="py-3 pr-3 font-medium">${esc(o.productName)}</td>
+                        <td class="py-3 pr-3 text-right">${Number(o.qty).toLocaleString()}</td>
+                        <td class="py-3 pr-3 text-right font-semibold">${formatShortLKR(o.totalValue)}</td>
+                        <td class="py-3 pr-3">
+                          <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                            o.status === 'Received' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' :
+                            o.status === 'Approved' ? 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300' :
+                            'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
+                          }">${esc(o.status)}</span>
+                        </td>
+                        <td class="py-3 text-right whitespace-nowrap">
+                          ${o.addedToStock
+                            ? `<span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400"><i class="fa-solid fa-check-double mr-1"></i>In Warehouse</span>`
+                            : `<button onclick="window._addOrderToStock('${o.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition"><i class="fa-solid fa-warehouse mr-1"></i>Add to Stock</button>`
+                          }
+                          ${isAdmin() ? `<button onclick="window._deleteOrder('${o.id}')" title="Delete" class="ml-1.5 p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950"><i class="fa-solid fa-trash-can"></i></button>` : ''}
+                        </td>
+                      </tr>
+                    `).join('') : `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-sm">No orders yet.</td></tr>`}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+
+        if (hasProducts) {
+          const pSel = document.getElementById('ordProduct');
+          const qtyInp = document.getElementById('ordQty');
+          const prcInp = document.getElementById('ordPrice');
+          const updateEst = () => {
+            document.getElementById('ordPreviewTotal').textContent = formatLKR(Number(qtyInp.value || 0) * Number(prcInp.value || 0));
+          };
+          pSel.addEventListener('change', () => { prcInp.value = pSel.options[pSel.selectedIndex].dataset.price; updateEst(); });
+          qtyInp.addEventListener('input', updateEst);
+          prcInp.addEventListener('input', updateEst);
+
+          document.getElementById('orderForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const prod = db.products.find(p => p.id === pSel.value);
+            if (!prod) return;
+            const qty = Number(qtyInp.value);
+            const unitPrice = Number(prcInp.value);
+            db.orders.unshift({
+              id: uid('ORD'),
+              date: document.getElementById('ordDate').value,
+              productId: prod.id,
+              productName: prod.name,
+              qty, unitPrice,
+              totalValue: qty * unitPrice,
+              status: document.getElementById('ordStatus').value,
+              addedToStock: false
+            });
+            saveDB();
+            showToast('Ambewela supplier order created!', 'success');
+            renderOrders(el);
+          });
+        }
+      }
+
+      window._addOrderToStock = (orderId) => {
+        const ord = db.orders.find(o => o.id === orderId);
+        if (!ord || ord.addedToStock) return;
+        const prod = db.products.find(p => p.id === ord.productId);
+        if (prod) { prod.stockIn += Number(ord.qty); prod.currentStock += Number(ord.qty); }
+        ord.status = 'Received';
+        ord.addedToStock = true;
+        saveDB();
+        showToast(`Added ${ord.qty} units of ${ord.productName} to Warehouse Stock!`, 'success');
+        navigateTo('orders');
+      };
+
+      window._deleteOrder = (orderId) => {
+        if (!requireAdmin('delete orders')) return;
+        db.orders = db.orders.filter(o => o.id !== orderId);
+        saveDB();
+        showToast('Order deleted.', 'info');
+        navigateTo('orders');
+      };
+
+      window._openProductModal = (editId = null) => {
+        if (editId && !requireAdmin('edit products')) return;
+        const existing = editId ? db.products.find(p => p.id === editId) : null;
+        openModal(existing ? `Edit Ambewela Product — ${existing.name}` : 'Add New Ambewela Product', `
+          <form id="productModalForm" class="space-y-3">
+            <div>
+              <label class="text-xs font-semibold text-slate-500">Product Name (Ambewela)</label>
+              <input type="text" id="pmName" value="${existing ? esc(existing.name) : ''}" placeholder="e.g., Ambewela Set Yoghurt 90g" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-semibold text-slate-500">Category</label>
+                <input type="text" id="pmCategory" value="${existing ? esc(existing.category || 'Dairy') : 'Dairy'}" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-slate-500">Unit Price (LKR)</label>
+                <input type="number" id="pmPrice" min="1" value="${existing ? existing.unitPrice : 150}" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              ${!existing ? `
+                <div>
+                  <label class="text-xs font-semibold text-slate-500">Initial Warehouse Stock</label>
+                  <input type="number" id="pmInitStock" min="0" value="100" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+                </div>
+              ` : ''}
+              <div>
+                <label class="text-xs font-semibold text-slate-500">Low Stock Threshold</label>
+                <input type="number" id="pmThreshold" min="1" value="${existing ? (existing.lowStockThreshold || 200) : 100}" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+              </div>
+            </div>
+            <button type="submit" class="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 text-sm">${existing ? 'Save Product Changes' : 'Add Ambewela Product'}</button>
+          </form>
+        `);
+        document.getElementById('productModalForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('pmName').value.trim();
+          const category = document.getElementById('pmCategory').value.trim();
+          const unitPrice = Number(document.getElementById('pmPrice').value);
+          const lowStockThreshold = Number(document.getElementById('pmThreshold').value);
+          if (existing) {
+            existing.name = name;
+            existing.company = 'Ambewela';
+            existing.category = category;
+            existing.unitPrice = unitPrice;
+            existing.lowStockThreshold = lowStockThreshold;
+            showToast(`Updated "${name}"!`, 'success');
+          } else {
+            const initStock = Number(document.getElementById('pmInitStock').value || 0);
+            db.products.push({
+              id: uid('P'),
+              name, company: 'Ambewela', category, unitPrice, lowStockThreshold,
+              openingStock: initStock, stockIn: 0, stockOut: 0, returns: 0,
+              currentStock: initStock, icon: 'fa-box'
+            });
+            showToast(`Added Ambewela product "${name}"!`, 'success');
+          }
+          saveDB();
+          closeModal();
+          navigateTo(currentPage);
+        });
+      };
+
+      window._deleteProduct = (productId) => {
+        if (!requireAdmin('delete products')) return;
+        const p = db.products.find(x => x.id === productId);
+        if (!p) return;
+        openConfirmModal(
+          'Delete Product',
+          `Are you sure you want to delete <strong>${esc(p.name)}</strong> from your Ambewela catalog?`,
+          'Delete Product',
+          () => {
+            db.products = db.products.filter(x => x.id !== productId);
+            saveDB();
+            showToast(`Product "${p.name}" deleted.`, 'info');
+            navigateTo(currentPage);
+          }
+        );
+      };
+
+      // =========================================================================
+      // PAGE 3: DAILY VEHICLE SALE (MORNING LOAD & EVENING COUNT)
+      // =========================================================================
+      function renderDailySales(el) {
+        const hasProducts = db.products.length > 0;
+        const hasVehicles = db.vehicles.length > 0;
+        const todayTrips = db.dailySales.filter(t => t.date === todayISO());
+        const loadedToday = todayTrips.reduce((s, t) => s + Number(t.qtyLoaded || 0), 0);
+        const returnedToday = todayTrips.filter(t => t.status === 'Completed').reduce((s, t) => s + Number(t.remainingReturned || 0), 0);
+        const soldToday = todayTrips.filter(t => t.status === 'Completed').reduce((s, t) => s + Number(t.dailySold || 0), 0);
+        const saleValToday = todayTrips.filter(t => t.status === 'Completed').reduce((s, t) => s + Number(t.saleValue || 0), 0);
+
+        el.innerHTML = `
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+              <div class="text-[11px] font-bold uppercase text-slate-400">Loaded Today</div>
+              <div class="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-1">${loadedToday.toLocaleString()}</div>
+            </div>
+            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+              <div class="text-[11px] font-bold uppercase text-slate-400">Returned Today</div>
+              <div class="text-2xl font-extrabold text-amber-500 mt-1">${returnedToday.toLocaleString()}</div>
+            </div>
+            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+              <div class="text-[11px] font-bold uppercase text-slate-400">Daily Sold Qty</div>
+              <div class="text-2xl font-extrabold text-emerald-600 mt-1">${soldToday.toLocaleString()}</div>
+            </div>
+            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+              <div class="text-[11px] font-bold uppercase text-slate-400">Daily Sale Value</div>
+              <div class="text-xl font-extrabold text-slate-900 dark:text-white mt-1">${formatShortLKR(saleValToday)}</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm h-fit">
+              <h3 class="text-base font-bold mb-1 flex items-center gap-2"><i class="fa-solid fa-sun text-amber-500"></i>Morning Vehicle Load</h3>
+              <p class="text-xs text-slate-500 mb-4">Load stock in the morning (deducted from warehouse). Count remaining stock in the evening to compute Daily Sold.</p>
+              ${(hasProducts && hasVehicles) ? `
+                <form id="morningLoadForm" class="space-y-3">
+                  <div>
+                    <label class="text-xs font-semibold text-slate-500">Vehicle</label>
+                    <select id="mlVeh" class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:border-indigo-500">
+                      ${db.vehicles.map(v => `<option value="${v.id}">${esc(v.label)}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="text-xs font-semibold text-slate-500">Load Date</label>
+                    <input type="date" id="mlDate" value="${todayISO()}" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:border-indigo-500" />
+                  </div>
+                  <div>
+                    <label class="text-xs font-semibold text-slate-500">Ambewela Product (Available Stock)</label>
+                    <select id="mlProd" class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:border-indigo-500">
+                      ${db.products.map(p => `<option value="${p.id}">${esc(p.name)} — Avail: ${p.currentStock}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="text-xs font-semibold text-slate-500">Qty Loaded (Morning)</label>
+                    <input type="number" id="mlQty" min="1" value="50" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:border-indigo-500" />
+                  </div>
+                  <button type="submit" class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 text-sm shadow-md transition">
+                    <i class="fa-solid fa-truck-fast mr-1.5"></i>Start Morning Load
+                  </button>
+                </form>
+              ` : `
+                <div class="p-5 text-center rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-dashed border-slate-300 dark:border-slate-700">
+                  <p class="text-xs text-slate-500 mb-3">${!hasProducts ? 'No Ambewela products added yet.' : 'No delivery vehicles available.'}</p>
+                  ${!hasProducts ? `<button onclick="window._openProductModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"><i class="fa-solid fa-plus mr-1"></i>Add Ambewela Product</button>` : `<button onclick="window._nav('vehicles')" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Go to Vehicles</button>`}
+                </div>
+              `}
+            </div>
+
+            <div class="lg:col-span-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <h3 class="text-base font-bold">Daily Vehicle Trips</h3>
+                <span class="text-xs text-slate-400">Daily Sold = Qty Loaded − Remaining Returned</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                  <thead class="text-xs uppercase text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th class="py-2.5 pr-3">Date / Vehicle</th>
+                      <th class="py-2.5 pr-3">Product</th>
+                      <th class="py-2.5 pr-3 text-right">Loaded</th>
+                      <th class="py-2.5 pr-3 text-right">Returned</th>
+                      <th class="py-2.5 pr-3 text-right">Daily Sold</th>
+                      <th class="py-2.5 pr-3 text-right">Sale Value</th>
+                      <th class="py-2.5 pr-3">Status</th>
+                      <th class="py-2.5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    ${db.dailySales.length ? db.dailySales.map(t => {
+                      const done = t.status === 'Completed';
+                      return `
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                          <td class="py-3 pr-3"><div class="font-bold text-indigo-600 dark:text-indigo-400">${esc(t.vehicleId)}</div><div class="text-xs text-slate-400">${esc(t.date)}</div></td>
+                          <td class="py-3 pr-3 font-medium">${esc(t.productName)}</td>
+                          <td class="py-3 pr-3 text-right font-semibold">${Number(t.qtyLoaded).toLocaleString()}</td>
+                          <td class="py-3 pr-3 text-right ${done ? 'text-amber-600 font-semibold' : 'text-slate-400 italic'}">${done ? Number(t.remainingReturned).toLocaleString() : '—'}</td>
+                          <td class="py-3 pr-3 text-right font-bold ${done ? 'text-emerald-600' : 'text-slate-400'}">${done ? Number(t.dailySold).toLocaleString() : '—'}</td>
+                          <td class="py-3 pr-3 text-right font-semibold">${done ? formatShortLKR(t.saleValue) : '—'}</td>
+                          <td class="py-3 pr-3">
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${done ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300'}">${esc(t.status)}</span>
+                          </td>
+                          <td class="py-3 text-right whitespace-nowrap">
+                            ${!done ? `<button onclick="window._openEveningCountModal('${t.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition mr-1"><i class="fa-solid fa-moon mr-1"></i>Count Evening Stock</button>` : ''}
+                            ${isAdmin() ? `
+                              <button onclick="window._openEditTripModal('${t.id}')" title="Edit Trip" class="p-1.5 rounded-lg text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950"><i class="fa-solid fa-pen-to-square"></i></button>
+                              <button onclick="window._deleteTrip('${t.id}')" title="Delete Trip" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950"><i class="fa-solid fa-trash-can"></i></button>
+                            ` : ''}
+                          </td>
+                        </tr>
+                      `;
+                    }).join('') : `<tr><td colspan="8" class="py-8 text-center text-slate-400 text-sm">No vehicle trips recorded yet. Start a Morning Vehicle Load!</td></tr>`}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+
+        if (hasProducts && hasVehicles) {
+          document.getElementById('morningLoadForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const prod = db.products.find(p => p.id === document.getElementById('mlProd').value);
+            if (!prod) return;
+            const qtyLoaded = Number(document.getElementById('mlQty').value);
+            if (qtyLoaded > prod.currentStock) {
+              showToast(`Not enough stock! Only ${prod.currentStock} available.`, 'error');
+              return;
+            }
+            prod.stockOut += qtyLoaded;
+            prod.currentStock -= qtyLoaded;
+            db.dailySales.unshift({
+              id: uid('TRP'),
+              date: document.getElementById('mlDate').value,
+              vehicleId: document.getElementById('mlVeh').value,
+              productId: prod.id,
+              productName: prod.name,
+              qtyLoaded,
+              remainingReturned: 0,
+              dailySold: 0,
+              unitPrice: prod.unitPrice,
+              saleValue: 0,
+              returnValue: 0,
+              status: 'Out on Route'
+            });
+            saveDB();
+            showToast(`Morning load dispatched: ${qtyLoaded} × ${prod.name}`, 'success');
+            renderDailySales(el);
+          });
+        }
+      }
+
+      window._openEveningCountModal = (tripId) => {
+        const t = db.dailySales.find(x => x.id === tripId);
+        if (!t) return;
+        openModal(`Count Evening Stock — ${t.vehicleId}`, `
+          <form id="eveningCountForm" class="space-y-4">
+            <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm space-y-1">
+              <div class="flex justify-between"><span class="text-slate-500">Product:</span><strong>${esc(t.productName)}</strong></div>
+              <div class="flex justify-between"><span class="text-slate-500">Qty Loaded (Morning):</span><strong>${t.qtyLoaded} units</strong></div>
+              <div class="flex justify-between"><span class="text-slate-500">Unit Price:</span><strong>${formatShortLKR(t.unitPrice)}</strong></div>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-500">Remaining Returned Stock (Evening Count)</label>
+              <input type="number" id="ecRet" min="0" max="${t.qtyLoaded}" value="0" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+            </div>
+            <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-xs space-y-1 text-emerald-800 dark:text-emerald-300">
+              <div class="flex justify-between"><span>Daily Sold Qty:</span><strong id="ecSold">${t.qtyLoaded} units</strong></div>
+              <div class="flex justify-between"><span>Daily Sale Value:</span><strong id="ecSaleVal">${formatLKR(t.qtyLoaded * t.unitPrice)}</strong></div>
+              <div class="flex justify-between"><span>Return Value:</span><strong id="ecRetVal">${formatLKR(0)}</strong></div>
+            </div>
+            <button type="submit" class="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 text-sm">Close Trip &amp; Return Stock</button>
+          </form>
+        `);
+        const retInp = document.getElementById('ecRet');
+        retInp.addEventListener('input', () => {
+          const ret = Math.max(0, Math.min(t.qtyLoaded, Number(retInp.value || 0)));
+          const sold = t.qtyLoaded - ret;
+          document.getElementById('ecSold').textContent = `${sold} units`;
+          document.getElementById('ecSaleVal').textContent = formatLKR(sold * t.unitPrice);
+          document.getElementById('ecRetVal').textContent = formatLKR(ret * t.unitPrice);
+        });
+        document.getElementById('eveningCountForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const ret = Number(retInp.value || 0);
+          if (ret < 0 || ret > t.qtyLoaded) {
+            showToast('Remaining returned qty must be between 0 and Qty Loaded.', 'warning');
+            return;
+          }
+          const sold = t.qtyLoaded - ret;
+          t.remainingReturned = ret;
+          t.dailySold = sold;
+          t.saleValue = sold * t.unitPrice;
+          t.returnValue = ret * t.unitPrice;
+          t.status = 'Completed';
+          const prod = db.products.find(p => p.id === t.productId);
+          if (prod) {
+            prod.returns += ret;
+            prod.currentStock += ret;
+          }
+          saveDB();
+          closeModal();
+          showToast(`Trip completed! Daily Sold: ${sold} (${formatShortLKR(t.saleValue)})`, 'success');
+          navigateTo('dailysales');
+        });
+      };
+
+      window._openEditTripModal = (tripId) => {
+        if (!requireAdmin('edit daily vehicle trips')) return;
+        const t = db.dailySales.find(x => x.id === tripId);
+        if (!t) return;
+        openModal(`Edit Trip — ${t.vehicleId}`, `
+          <form id="editTripForm" class="space-y-3">
+            <div>
+              <label class="text-xs font-semibold text-slate-500">Product</label>
+              <input type="text" value="${esc(t.productName)}" disabled class="w-full mt-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-3 py-2 text-sm text-slate-500" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-semibold text-slate-500">Date</label>
+                <input type="date" id="etDate" value="${t.date}" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-slate-500">Status</label>
+                <select id="etStatus" class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm">
+                  <option value="Out on Route" ${t.status !== 'Completed' ? 'selected' : ''}>Out on Route</option>
+                  <option value="Completed" ${t.status === 'Completed' ? 'selected' : ''}>Completed</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-semibold text-slate-500">Qty Loaded (Morning)</label>
+                <input type="number" id="etLoaded" min="1" value="${t.qtyLoaded}" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-slate-500">Remaining Returned</label>
+                <input type="number" id="etRet" min="0" value="${t.remainingReturned || 0}" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+              </div>
+            </div>
+            <button type="submit" class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 text-sm">Save &amp; Adjust Warehouse Stock</button>
+          </form>
+        `);
+        document.getElementById('editTripForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const newLoaded = Number(document.getElementById('etLoaded').value);
+          const newRet = Number(document.getElementById('etRet').value || 0);
+          const newStatus = document.getElementById('etStatus').value;
+          if (newRet > newLoaded) {
+            showToast('Returned qty cannot exceed Qty Loaded.', 'warning');
+            return;
+          }
+          const prod = db.products.find(p => p.id === t.productId);
+          if (prod) {
+            prod.stockOut -= Number(t.qtyLoaded);
+            prod.currentStock += Number(t.qtyLoaded);
+            if (t.status === 'Completed') {
+              prod.returns -= Number(t.remainingReturned || 0);
+              prod.currentStock -= Number(t.remainingReturned || 0);
+            }
+            prod.stockOut += newLoaded;
+            prod.currentStock -= newLoaded;
+            if (newStatus === 'Completed') {
+              prod.returns += newRet;
+              prod.currentStock += newRet;
+            }
+          }
+          t.date = document.getElementById('etDate').value;
+          t.status = newStatus;
+          t.qtyLoaded = newLoaded;
+          t.remainingReturned = newStatus === 'Completed' ? newRet : 0;
+          t.dailySold = newStatus === 'Completed' ? (newLoaded - newRet) : 0;
+          t.saleValue = newStatus === 'Completed' ? t.dailySold * t.unitPrice : 0;
+          t.returnValue = newStatus === 'Completed' ? newRet * t.unitPrice : 0;
+          saveDB();
+          closeModal();
+          showToast('Trip updated & stock adjusted!', 'success');
+          navigateTo('dailysales');
+        });
+      };
+
+      window._deleteTrip = (tripId) => {
+        if (!requireAdmin('delete daily vehicle trips')) return;
+        const t = db.dailySales.find(x => x.id === tripId);
+        if (!t) return;
+        openConfirmModal(
+          'Delete Vehicle Trip',
+          `Delete trip for <strong>${esc(t.vehicleId)} (${esc(t.productName)})</strong>? Warehouse stock will be restored.`,
+          'Delete Trip',
+          () => {
+            const prod = db.products.find(p => p.id === t.productId);
+            if (prod) {
+              prod.stockOut = Math.max(0, prod.stockOut - Number(t.qtyLoaded));
+              prod.currentStock += Number(t.qtyLoaded);
+              if (t.status === 'Completed') {
+                prod.returns = Math.max(0, prod.returns - Number(t.remainingReturned || 0));
+                prod.currentStock = Math.max(0, prod.currentStock - Number(t.remainingReturned || 0));
+              }
+            }
+            db.dailySales = db.dailySales.filter(x => x.id !== tripId);
+            saveDB();
+            showToast('Trip deleted & warehouse stock restored.', 'info');
+            navigateTo('dailysales');
+          }
+        );
+      };
+
+      // =========================================================================
+      // PAGE 4: REMAINING STOCK (EDIT & DELETE ADMIN ONLY)
+      // =========================================================================
+      function renderRemainingStock(el) {
+        const hasProducts = db.products.length > 0;
+        el.innerHTML = `
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm mb-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h3 class="text-base font-bold">Real-Time Remaining Ambewela Stock</h3>
+                <p class="text-xs text-slate-500">Formula: Opening + Added In − Issued Out + Returns</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="window._openProductModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition">
+                  <i class="fa-solid fa-box-open mr-1.5"></i>Add Ambewela Product
+                </button>
+                ${hasProducts ? `
+                  <button onclick="window._openQuickStockModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
+                    <i class="fa-solid fa-plus mr-1.5"></i>Quick Add Stock
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+            ${hasProducts ? `
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                  <thead class="text-xs uppercase text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th class="py-3 pr-3">Product</th>
+                      <th class="py-3 pr-3 text-right">Opening</th>
+                      <th class="py-3 pr-3 text-right">Added In</th>
+                      <th class="py-3 pr-3 text-right">Issued Out</th>
+                      <th class="py-3 pr-3 text-right">Returns</th>
+                      <th class="py-3 pr-3 text-right">Remaining Stock</th>
+                      <th class="py-3 pr-3 text-right">Stock Value</th>
+                      <th class="py-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    ${db.products.map(p => `
+                      <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <td class="py-3 pr-3 flex items-center gap-3">
+                          <div class="w-9 h-9 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center"><i class="fa-solid ${p.icon || 'fa-box'}"></i></div>
+                          <div><div class="font-semibold">${esc(p.name)}</div><div class="text-xs text-slate-400">Ambewela • ${esc(p.category)}</div></div>
+                        </td>
+                        <td class="py-3 pr-3 text-right">${p.openingStock.toLocaleString()}</td>
+                        <td class="py-3 pr-3 text-right text-emerald-600 font-semibold">+${p.stockIn.toLocaleString()}</td>
+                        <td class="py-3 pr-3 text-right text-amber-600 font-semibold">-${p.stockOut.toLocaleString()}</td>
+                        <td class="py-3 pr-3 text-right text-indigo-500 font-semibold">+${p.returns.toLocaleString()}</td>
+                        <td class="py-3 pr-3 text-right font-extrabold text-base ${p.currentStock < (p.lowStockThreshold || 200) ? 'text-rose-500' : 'text-slate-900 dark:text-white'}">${p.currentStock.toLocaleString()}</td>
+                        <td class="py-3 pr-3 text-right font-semibold">${formatShortLKR(p.currentStock * p.unitPrice)}</td>
+                        <td class="py-3 text-right whitespace-nowrap">
+                          ${isAdmin() ? `
+                            <button onclick="window._openEditStockModal('${p.id}')" title="Edit Stock" class="p-1.5 rounded-lg text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950"><i class="fa-solid fa-pen-to-square"></i></button>
+                            <button onclick="window._deleteProduct('${p.id}')" title="Delete Product" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950"><i class="fa-solid fa-trash-can"></i></button>
+                          ` : `<span class="text-[11px] text-slate-400"><i class="fa-solid fa-lock mr-1"></i>Admin</span>`}
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            ` : `
+              <div class="p-8 text-center rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-dashed border-slate-300 dark:border-slate-700">
+                <i class="fa-solid fa-boxes-stacked text-3xl text-slate-400 mb-2"></i>
+                <p class="text-sm font-semibold">No Ambewela Stock Items Yet</p>
+                <p class="text-xs text-slate-400 mt-1 mb-4">Add your Ambewela products to begin tracking remaining stock.</p>
+                <button onclick="window._openProductModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">
+                  <i class="fa-solid fa-plus mr-1"></i>Add Ambewela Product
+                </button>
+              </div>
+            `}
+          </div>
+        `;
+      }
+
+      window._openEditStockModal = (productId) => {
+        if (!requireAdmin('edit remaining stock')) return;
+        const p = db.products.find(x => x.id === productId);
+        if (!p) return;
+        openModal(`Edit Remaining Stock — ${p.name}`, `
+          <form id="editStockForm" class="space-y-3">
+            <div>
+              <label class="text-xs font-semibold text-slate-500">Product Name</label>
+              <input type="text" id="esName" value="${esc(p.name)}" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-semibold text-slate-500">Category</label>
+                <input type="text" id="esCategory" value="${esc(p.category || 'Dairy')}" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-slate-500">Unit Price (LKR)</label>
+                <input type="number" id="esPrice" min="1" value="${p.unitPrice}" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-semibold text-slate-500">Opening Stock</label>
+                <input type="number" id="esOpening" min="0" value="${p.openingStock}" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-slate-500">Added In</label>
+                <input type="number" id="esIn" min="0" value="${p.stockIn}" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-semibold text-slate-500">Issued Out</label>
+                <input type="number" id="esOut" min="0" value="${p.stockOut}" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-slate-500">Returns</label>
+                <input type="number" id="esRet" min="0" value="${p.returns}" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-semibold text-slate-500">Current Stock</label>
+                <input type="number" id="esCurrent" min="0" value="${p.currentStock}" required class="w-full mt-1 rounded-xl border border-indigo-400 dark:border-indigo-600 bg-indigo-50/40 dark:bg-indigo-950/30 px-3 py-2 text-sm font-bold" />
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-slate-500">Low Stock Threshold</label>
+                <input type="number" id="esThreshold" min="1" value="${p.lowStockThreshold || 200}" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+              </div>
+            </div>
+            <button type="submit" class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 text-sm">Save Stock Updates</button>
+          </form>
+        `);
+        document.getElementById('editStockForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          p.name = document.getElementById('esName').value.trim();
+          p.category = document.getElementById('esCategory').value.trim();
+          p.unitPrice = Number(document.getElementById('esPrice').value);
+          p.openingStock = Number(document.getElementById('esOpening').value);
+          p.stockIn = Number(document.getElementById('esIn').value);
+          p.stockOut = Number(document.getElementById('esOut').value);
+          p.returns = Number(document.getElementById('esRet').value);
+          p.currentStock = Number(document.getElementById('esCurrent').value);
+          p.lowStockThreshold = Number(document.getElementById('esThreshold').value);
+          saveDB();
+          closeModal();
+          showToast(`Updated stock for "${p.name}"!`, 'success');
+          navigateTo('remaining');
+        });
+      };
+
+      window._openQuickStockModal = () => {
+        if (!db.products.length) {
+          window._openProductModal();
+          return;
+        }
+        openModal('Add Ambewela Stock to Warehouse', `
+          <form id="quickStockForm" class="space-y-4">
+            <div>
+              <label class="text-xs font-semibold text-slate-500">Select Ambewela Product</label>
+              <select id="qsProd" class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm">
+                ${db.products.map(p => `<option value="${p.id}">${esc(p.name)} (Current: ${p.currentStock})</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-500">Quantity to Add</label>
+              <input type="number" id="qsQty" min="1" value="100" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+            </div>
+            <button type="submit" class="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 text-sm">Add to Warehouse</button>
+          </form>
+        `);
+        document.getElementById('quickStockForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const prod = db.products.find(p => p.id === document.getElementById('qsProd').value);
+          if (!prod) return;
+          const qty = Number(document.getElementById('qsQty').value);
+          prod.stockIn += qty;
+          prod.currentStock += qty;
+          saveDB();
+          closeModal();
+          showToast(`Topped up ${prod.name} by +${qty} units!`, 'success');
+          navigateTo('remaining');
+        });
+      };
+
+      // =========================================================================
+      // PAGE 5: CHEQUE MANAGEMENT
+      // =========================================================================
+      function renderCheques(el) {
+        const dueToday = db.cheques.filter(c => c.depositDate === todayISO() && c.status === 'Pending');
+        const overdue = db.cheques.filter(c => c.status === 'Pending' && daysBetween(c.chequeDate) > 14);
+        const totalTodayAmt = dueToday.reduce((s, c) => s + Number(c.amount), 0);
+
+        const waLines = dueToday.map((c, i) => `${i + 1}. ${c.shopName} | Chq #${c.chequeNo} (${c.bank}) | ${formatLKR(c.amount)}`).join('\n');
+        const waText = encodeURIComponent(`*MS Dristibute — Daily Cheque Deposit Alert (${todayISO()})*\n\n${waLines || 'No cheques due for deposit today.'}\n\n*Total Deposit: ${formatLKR(totalTodayAmt)}*`);
+
+        el.innerHTML = `
+          <div class="rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white p-5 shadow-lg mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-emerald-100"><i class="fa-solid fa-bell mr-1.5"></i>Daily Deposit Cheque Alert (${todayISO()})</div>
+              <div class="text-xl font-extrabold mt-1">${dueToday.length} Cheque(s) Due Today — ${formatLKR(totalTodayAmt)}</div>
+              <div class="text-xs text-emerald-100 mt-1">${dueToday.map(c => `${esc(c.shopName)} (#${esc(c.chequeNo)})`).join(' • ') || 'All clear for today!'}</div>
+            </div>
+            <a href="https://wa.me/?text=${waText}" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white text-emerald-700 font-bold text-sm shadow-md hover:bg-emerald-50 transition whitespace-nowrap">
+              <i class="fa-brands fa-whatsapp text-lg"></i>Send WhatsApp Message
+            </a>
+          </div>
+
+          ${overdue.length > 0 ? `
+            <div class="rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 p-4 mb-6 flex items-start gap-3">
+              <i class="fa-solid fa-triangle-exclamation text-rose-600 text-lg mt-0.5"></i>
+              <div class="text-sm">
+                <span class="font-bold text-rose-700 dark:text-rose-300">${overdue.length} Cheque(s) Over 14 Days Old!</span>
+                <span class="text-rose-600 dark:text-rose-400"> Highlighted in red below for urgent bank follow-up.</span>
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm h-fit">
+              <h3 class="text-base font-bold mb-4">Record New Cheque</h3>
+              <form id="chequeForm" class="space-y-3">
+                <input type="text" id="chqShop" placeholder="Shop / Customer Name" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+                <select id="chqVeh" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm">
+                  ${db.vehicles.length ? db.vehicles.map(v => `<option value="${v.id}">${esc(v.id)}</option>`).join('') : '<option value="N/A">No Vehicles</option>'}
+                </select>
+                <div class="grid grid-cols-2 gap-3">
+                  <input type="text" id="chqNo" placeholder="Cheque No." required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+                  <input type="text" id="chqBank" placeholder="Bank Name" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+                </div>
+                <input type="number" id="chqAmt" min="1" placeholder="Amount (LKR)" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+                <div class="grid grid-cols-2 gap-3">
+                  <div><label class="text-[11px] text-slate-500">Cheque Date</label><input type="date" id="chqDate" value="${todayISO()}" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-2 text-xs" /></div>
+                  <div><label class="text-[11px] text-slate-500">Deposit Date</label><input type="date" id="chqDepDate" value="${todayISO()}" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-2 text-xs" /></div>
+                </div>
+                <button type="submit" class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 text-sm">Save Cheque</button>
+              </form>
+            </div>
+
+            <div class="lg:col-span-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+              <h3 class="text-base font-bold mb-4">All Sales Cheques</h3>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                  <thead class="text-xs uppercase text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th class="py-2.5 pr-3">Shop / Vehicle</th>
+                      <th class="py-2.5 pr-3">Cheque / Bank</th>
+                      <th class="py-2.5 pr-3 text-right">Amount</th>
+                      <th class="py-2.5 pr-3">Deposit Date</th>
+                      <th class="py-2.5 pr-3">Status</th>
+                      <th class="py-2.5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    ${db.cheques.map(c => {
+                      const age = daysBetween(c.chequeDate);
+                      const isOver14 = c.status === 'Pending' && age > 14;
+                      return `
+                        <tr class="${isOver14 ? 'bg-rose-50/80 dark:bg-rose-950/30' : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'}">
+                          <td class="py-3 pr-3"><div class="font-semibold">${esc(c.shopName)}</div><div class="text-xs text-slate-400">${esc(c.vehicleId)} • ${age}d old</div></td>
+                          <td class="py-3 pr-3"><div class="font-mono text-xs font-bold">#${esc(c.chequeNo)}</div><div class="text-xs text-slate-400">${esc(c.bank)}</div></td>
+                          <td class="py-3 pr-3 text-right font-bold">${formatShortLKR(c.amount)}</td>
+                          <td class="py-3 pr-3 text-xs">${esc(c.depositDate)} ${c.depositDate === todayISO() && c.status === 'Pending' ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold">TODAY</span>' : ''}</td>
+                          <td class="py-3 pr-3">
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                              c.status === 'Deposited' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' :
+                              c.status === 'Bounced' ? 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300' :
+                              isOver14 ? 'bg-rose-600 text-white' : 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
+                            }">${isOver14 ? 'OVER 14D' : esc(c.status)}</span>
+                          </td>
+                          <td class="py-3 text-right whitespace-nowrap">
+                            ${isAdmin() ? `
+                              ${c.status === 'Pending' ? `<button onclick="window._markCheque('${c.id}','Deposited')" class="px-2 py-1 rounded-lg bg-emerald-600 text-white text-xs font-semibold mr-1">Deposit</button>` : ''}
+                              <button onclick="window._deleteCheque('${c.id}')" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950"><i class="fa-solid fa-trash-can"></i></button>
+                            ` : `<span class="text-[11px] text-slate-400"><i class="fa-solid fa-lock mr-1"></i>Locked</span>`}
+                          </td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('chequeForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          db.cheques.unshift({
+            id: uid('CHQ'),
+            shopName: document.getElementById('chqShop').value.trim(),
+            vehicleId: document.getElementById('chqVeh').value,
+            chequeNo: document.getElementById('chqNo').value.trim(),
+            bank: document.getElementById('chqBank').value.trim(),
+            amount: Number(document.getElementById('chqAmt').value),
+            chequeDate: document.getElementById('chqDate').value,
+            depositDate: document.getElementById('chqDepDate').value,
+            status: 'Pending'
+          });
+          saveDB();
+          showToast('Cheque recorded!', 'success');
+          navigateTo('cheques');
+        });
+      }
+
+      window._markCheque = (id, status) => {
+        if (!requireAdmin('edit cheques')) return;
+        const c = db.cheques.find(x => x.id === id);
+        if (c) c.status = status;
+        saveDB();
+        showToast(`Cheque marked as ${status}.`, 'success');
+        navigateTo('cheques');
+      };
+      window._deleteCheque = (id) => {
+        if (!requireAdmin('delete cheques')) return;
+        db.cheques = db.cheques.filter(x => x.id !== id);
+        saveDB();
+        showToast('Cheque removed.', 'info');
+        navigateTo('cheques');
+      };
+
+      // =========================================================================
+      // PAGE 6: CREDIT BILLS
+      // =========================================================================
+      function renderCredits(el) {
+        const enriched = db.creditBills.map(b => {
+          const paid = (b.payments || []).reduce((s, p) => s + Number(p.amount), 0);
+          const balance = Math.max(0, b.totalAmount - paid);
+          const age = daysBetween(b.billDate);
+          return { ...b, paid, balance, age, overdue: balance > 0 && age > 14 };
+        });
+        const overdueCount = enriched.filter(b => b.overdue).length;
+
+        el.innerHTML = `
+          ${overdueCount > 0 ? `
+            <div class="rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 p-4 mb-6 flex items-center gap-3">
+              <i class="fa-solid fa-clock text-amber-600 text-lg"></i>
+              <div class="text-sm"><strong class="text-amber-800 dark:text-amber-300">${overdueCount} Credit Bill(s) Over 14 Days Due!</strong> Follow up for partial or full settlement.</div>
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm h-fit">
+              <h3 class="text-base font-bold mb-4">Add Shop Credit Bill</h3>
+              <form id="creditForm" class="space-y-3">
+                <input type="text" id="crBillNo" placeholder="Bill / Invoice No." required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+                <input type="text" id="crShop" placeholder="Shop Name" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+                <select id="crVeh" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm">
+                  ${db.vehicles.length ? db.vehicles.map(v => `<option value="${v.id}">${esc(v.id)}</option>`).join('') : '<option value="N/A">No Vehicles</option>'}
+                </select>
+                <input type="number" id="crTotal" min="1" placeholder="Total Bill Amount (LKR)" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+                <div><label class="text-[11px] text-slate-500">Bill Date</label><input type="date" id="crDate" value="${todayISO()}" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" /></div>
+                <button type="submit" class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 text-sm">Save Credit Bill</button>
+              </form>
+            </div>
+
+            <div class="lg:col-span-2 space-y-4">
+              ${enriched.map(b => `
+                <div class="rounded-2xl bg-white dark:bg-slate-900 border ${b.overdue ? 'border-rose-400 dark:border-rose-700' : 'border-slate-200 dark:border-slate-800'} p-5 shadow-sm">
+                  <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="font-extrabold text-base">${esc(b.shopName)}</span>
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${b.balance === 0 ? 'bg-emerald-100 text-emerald-700' : b.overdue ? 'bg-rose-600 text-white' : 'bg-amber-100 text-amber-700'}">
+                          ${b.balance === 0 ? 'SETTLED' : b.overdue ? `OVERDUE (${b.age}d)` : `PENDING (${b.age}d)`}
+                        </span>
+                      </div>
+                      <div class="text-xs text-slate-500 mt-1">${esc(b.billNo)} • ${esc(b.vehicleId)} • Bill Date: ${esc(b.billDate)}</div>
+                    </div>
+                    <div class="text-right">
+                      <div class="text-xs text-slate-400">Balance Due</div>
+                      <div class="text-lg font-extrabold ${b.balance > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600'}">${formatShortLKR(b.balance)}</div>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-3 gap-2 text-xs mt-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+                    <div><span class="text-slate-400">Total:</span> <strong class="ml-1">${formatShortLKR(b.totalAmount)}</strong></div>
+                    <div><span class="text-slate-400">Paid:</span> <strong class="ml-1 text-emerald-600">${formatShortLKR(b.paid)}</strong></div>
+                    <div class="text-right">
+                      ${isAdmin() ? `
+                        ${b.balance > 0 ? `<button onclick="window._openPartPayModal('${b.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">+ Pay</button>` : ''}
+                        <button onclick="window._deleteCredit('${b.id}')" class="ml-1 p-1 text-rose-500 hover:bg-rose-50 rounded"><i class="fa-solid fa-trash-can"></i></button>
+                      ` : `<span class="text-slate-400"><i class="fa-solid fa-lock mr-1"></i>Admin only</span>`}
+                    </div>
+                  </div>
+                  ${(b.payments || []).length > 0 ? `
+                    <div class="mt-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+                      <div class="text-[11px] font-bold uppercase text-slate-400 mb-1.5">Part-Part Payment History</div>
+                      <div class="flex flex-wrap gap-2">
+                        ${b.payments.map(p => `<span class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-medium">${esc(p.date)}: <strong>${formatShortLKR(p.amount)}</strong> (${esc(p.note || 'Pay')})</span>`).join('')}
+                      </div>
+                    </div>
+                  ` : ''}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+
+        document.getElementById('creditForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          db.creditBills.unshift({
+            id: uid('CR'),
+            billNo: document.getElementById('crBillNo').value.trim(),
+            shopName: document.getElementById('crShop').value.trim(),
+            vehicleId: document.getElementById('crVeh').value,
+            totalAmount: Number(document.getElementById('crTotal').value),
+            billDate: document.getElementById('crDate').value,
+            payments: []
+          });
+          saveDB();
+          showToast('Credit bill added!', 'success');
+          navigateTo('credits');
+        });
+      }
+
+      window._openPartPayModal = (billId) => {
+        if (!requireAdmin('modify credit bills')) return;
+        const b = db.creditBills.find(x => x.id === billId);
+        if (!b) return;
+        const paid = (b.payments || []).reduce((s, p) => s + Number(p.amount), 0);
+        const bal = b.totalAmount - paid;
+        openModal(`Record Part Payment — ${b.shopName}`, `
+          <form id="partPayForm" class="space-y-4">
+            <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm flex justify-between">
+              <span>Remaining Balance:</span><strong>${formatLKR(bal)}</strong>
+            </div>
+            <input type="number" id="ppAmt" min="1" max="${bal}" value="${bal}" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" placeholder="Amount (LKR)" />
+            <input type="date" id="ppDate" value="${todayISO()}" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+            <input type="text" id="ppNote" placeholder="Note (e.g., Cash part payment)" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+            <button type="submit" class="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 text-sm">Record Payment</button>
+          </form>
+        `);
+        document.getElementById('partPayForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          b.payments.push({
+            id: uid('PAY'),
+            date: document.getElementById('ppDate').value,
+            amount: Number(document.getElementById('ppAmt').value),
+            note: document.getElementById('ppNote').value.trim() || 'Part payment'
+          });
+          saveDB();
+          closeModal();
+          showToast('Partial payment recorded!', 'success');
+          navigateTo('credits');
+        });
+      };
+
+      window._deleteCredit = (id) => {
+        if (!requireAdmin('delete credit bills')) return;
+        db.creditBills = db.creditBills.filter(b => b.id !== id);
+        saveDB();
+        showToast('Credit bill deleted.', 'info');
+        navigateTo('credits');
+      };
+
+      // =========================================================================
+      // PAGE 7: VEHICLE MANAGEMENT (ADD & DELETE FOR BOTH ADMIN & STAFF)
+      // =========================================================================
+      function renderVehicles(el) {
+        const hasVehicles = db.vehicles.length > 0;
+        if (hasVehicles && !db.vehicles.some(v => v.id === selectedVehicleId)) {
+          selectedVehicleId = db.vehicles[0].id;
+        }
+        const fuelCost = hasVehicles ? db.vehicleLogs.fuel.filter(f => f.vehicleId === selectedVehicleId).reduce((s, f) => s + Number(f.cost), 0) : 0;
+        const srvCost = hasVehicles ? db.vehicleLogs.service.filter(f => f.vehicleId === selectedVehicleId).reduce((s, f) => s + Number(f.cost), 0) : 0;
+        const dmgCost = hasVehicles ? db.vehicleLogs.damage.filter(f => f.vehicleId === selectedVehicleId).reduce((s, f) => s + Number(f.cost), 0) : 0;
+
+        el.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div class="flex flex-wrap gap-2">
+              ${db.vehicles.map(v => `
+                <div class="inline-flex items-center rounded-xl overflow-hidden border ${v.id === selectedVehicleId ? 'border-indigo-600 bg-indigo-600 text-white shadow-md' : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'}">
+                  <button onclick="window._selectVeh('${v.id}')" class="px-3.5 py-2 text-xs font-bold transition">${esc(v.id)}</button>
+                  <button onclick="window._deleteVehicle('${v.id}')" title="Delete ${esc(v.id)}" class="px-2 py-2 text-xs border-l ${v.id === selectedVehicleId ? 'border-indigo-500 text-indigo-100 hover:bg-rose-600 hover:text-white' : 'border-slate-200 dark:border-slate-700 text-slate-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-950'} transition">
+                    <i class="fa-solid fa-trash-can"></i>
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+            <div class="flex items-center gap-2">
+              ${hasVehicles ? `
+                <button onclick="window._deleteVehicle('${selectedVehicleId}')" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-sm transition whitespace-nowrap">
+                  <i class="fa-solid fa-trash-can mr-1.5"></i>Delete Selected
+                </button>
+              ` : ''}
+              <button onclick="window._openAddVehicleModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition whitespace-nowrap">
+                <i class="fa-solid fa-plus mr-1.5"></i>Add Vehicle
+              </button>
+            </div>
+          </div>
+
+          ${hasVehicles ? `
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+              <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4"><div class="text-xs text-slate-400 font-semibold">FUEL COST</div><div class="text-xl font-extrabold mt-1">${formatShortLKR(fuelCost)}</div></div>
+              <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4"><div class="text-xs text-slate-400 font-semibold">SERVICE COST</div><div class="text-xl font-extrabold mt-1">${formatShortLKR(srvCost)}</div></div>
+              <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4"><div class="text-xs text-slate-400 font-semibold">DAMAGE REPAIRS</div><div class="text-xl font-extrabold mt-1 text-rose-500">${formatShortLKR(dmgCost)}</div></div>
+            </div>
+
+            <div class="flex flex-wrap gap-2 mb-4">
+              ${['fuel', 'service', 'damage'].map(t => `
+                <button onclick="window._selectVehTab('${t}')" class="px-4 py-2 rounded-xl text-sm font-semibold capitalize transition ${vehicleTab === t ? 'bg-slate-900 dark:bg-indigo-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">${t} Records</button>
+              `).join('')}
+            </div>
+
+            <div id="vehTabContent" class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm"></div>
+          ` : `
+            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center">
+              <div class="w-14 h-14 mx-auto rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mb-3">
+                <i class="fa-solid fa-truck text-2xl"></i>
+              </div>
+              <h4 class="text-base font-bold">No Vehicles Remaining</h4>
+              <p class="text-xs text-slate-500 mt-1 mb-4">Add a delivery vehicle to start tracking fuel, service, and damage records.</p>
+              <button onclick="window._openAddVehicleModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">
+                <i class="fa-solid fa-plus mr-1.5"></i>Add Vehicle
+              </button>
+            </div>
+          `}
+        `;
+        if (hasVehicles) renderVehicleTab();
+      }
+
+      window._selectVeh = (id) => { selectedVehicleId = id; navigateTo('vehicles'); };
+      window._selectVehTab = (t) => { vehicleTab = t; navigateTo('vehicles'); };
+
+      window._deleteVehicle = (vid) => {
+        const veh = db.vehicles.find(v => v.id === vid);
+        if (!veh) return;
+        openConfirmModal(
+          'Delete Vehicle',
+          `Are you sure you want to delete vehicle <strong>${esc(veh.label)}</strong>?`,
+          'Delete Vehicle',
+          () => {
+            db.vehicles = db.vehicles.filter(v => v.id !== vid);
+            selectedVehicleId = db.vehicles.length ? db.vehicles[0].id : '';
+            saveDB();
+            showToast(`Vehicle "${vid}" deleted.`, 'info');
+            navigateTo('vehicles');
+          }
+        );
+      };
+
+      window._openAddVehicleModal = () => {
+        openModal('Add New Delivery Vehicle', `
+          <form id="addVehicleForm" class="space-y-4">
+            <div>
+              <label class="text-xs font-semibold text-slate-500">Vehicle Plate / ID</label>
+              <input type="text" id="newVehId" placeholder="e.g., WP-KA-1008" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm uppercase" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-500">Route / Description</label>
+              <input type="text" id="newVehRoute" placeholder="e.g., Kurunegala / Kuliyapitiya" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+            </div>
+            <button type="submit" class="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 text-sm">Save Vehicle</button>
+          </form>
+        `);
+        document.getElementById('addVehicleForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const vid = document.getElementById('newVehId').value.trim().toUpperCase();
+          const route = document.getElementById('newVehRoute').value.trim();
+          if (!vid) return;
+          if (db.vehicles.some(v => v.id.toUpperCase() === vid)) {
+            showToast(`Vehicle "${vid}" already exists.`, 'warning');
+            return;
+          }
+          db.vehicles.push({ id: vid, label: `${vid} (${route})` });
+          selectedVehicleId = vid;
+          saveDB();
+          closeModal();
+          showToast(`Vehicle "${vid}" added!`, 'success');
+          navigateTo('vehicles');
+        });
+      };
+
+      function renderVehicleTab() {
+        const box = document.getElementById('vehTabContent');
+        if (!box) return;
+        if (vehicleTab === 'fuel') {
+          const rows = db.vehicleLogs.fuel.filter(r => r.vehicleId === selectedVehicleId);
+          box.innerHTML = `
+            <form id="vFuelForm" class="grid grid-cols-1 sm:grid-cols-5 gap-3 mb-5">
+              <input type="date" id="vfDate" value="${todayISO()}" required class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+              <input type="number" id="vfLiters" placeholder="Liters" required class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+              <input type="number" id="vfCost" placeholder="Cost (LKR)" required class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+              <input type="number" id="vfOdo" placeholder="Odometer (km)" required class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+              <button class="rounded-xl bg-indigo-600 text-white font-semibold py-2 text-sm">+ Add Fuel</button>
+            </form>
+            <div class="overflow-x-auto"><table class="w-full text-sm text-left">
+              <thead class="text-xs uppercase text-slate-500 border-b dark:border-slate-800"><tr><th class="py-2">Date</th><th class="py-2">Liters</th><th class="py-2">Odometer</th><th class="py-2 text-right">Cost</th></tr></thead>
+              <tbody class="divide-y dark:divide-slate-800">${rows.map(r => `<tr><td class="py-2.5">${esc(r.date)}</td><td class="py-2.5">${r.liters} L</td><td class="py-2.5">${Number(r.odometer).toLocaleString()} km</td><td class="py-2.5 text-right font-bold">${formatShortLKR(r.cost)}</td></tr>`).join('') || '<tr><td colspan="4" class="py-4 text-center text-slate-400">No fuel records yet.</td></tr>'}</tbody>
+            </table></div>`;
+          document.getElementById('vFuelForm').addEventListener('submit', e => {
+            e.preventDefault();
+            db.vehicleLogs.fuel.unshift({ id: uid('FL'), vehicleId: selectedVehicleId, date: document.getElementById('vfDate').value, liters: Number(document.getElementById('vfLiters').value), cost: Number(document.getElementById('vfCost').value), odometer: Number(document.getElementById('vfOdo').value) });
+            saveDB(); showToast('Fuel record added!'); navigateTo('vehicles');
+          });
+        } else if (vehicleTab === 'service') {
+          const rows = db.vehicleLogs.service.filter(r => r.vehicleId === selectedVehicleId);
+          box.innerHTML = `
+            <form id="vSrvForm" class="grid grid-cols-1 sm:grid-cols-5 gap-3 mb-5">
+              <input type="date" id="vsDate" value="${todayISO()}" required class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+              <input type="text" id="vsType" placeholder="Service Notes" required class="sm:col-span-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+              <input type="number" id="vsCost" placeholder="Cost (LKR)" required class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+              <button class="rounded-xl bg-indigo-600 text-white font-semibold py-2 text-sm">+ Add Service</button>
+            </form>
+            <div class="overflow-x-auto"><table class="w-full text-sm text-left">
+              <thead class="text-xs uppercase text-slate-500 border-b dark:border-slate-800"><tr><th class="py-2">Date</th><th class="py-2">Service Details</th><th class="py-2 text-right">Cost</th></tr></thead>
+              <tbody class="divide-y dark:divide-slate-800">${rows.map(r => `<tr><td class="py-2.5">${esc(r.date)}</td><td class="py-2.5">${esc(r.type)}</td><td class="py-2.5 text-right font-bold">${formatShortLKR(r.cost)}</td></tr>`).join('') || '<tr><td colspan="3" class="py-4 text-center text-slate-400">No service records yet.</td></tr>'}</tbody>
+            </table></div>`;
+          document.getElementById('vSrvForm').addEventListener('submit', e => {
+            e.preventDefault();
+            db.vehicleLogs.service.unshift({ id: uid('SV'), vehicleId: selectedVehicleId, date: document.getElementById('vsDate').value, type: document.getElementById('vsType').value.trim(), cost: Number(document.getElementById('vsCost').value), nextService: 'TBD' });
+            saveDB(); showToast('Service record added!'); navigateTo('vehicles');
+          });
+        } else {
+          const rows = db.vehicleLogs.damage.filter(r => r.vehicleId === selectedVehicleId);
+          box.innerHTML = `
+            <form id="vDmgForm" class="grid grid-cols-1 sm:grid-cols-5 gap-3 mb-5">
+              <input type="date" id="vdDate" value="${todayISO()}" required class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+              <input type="text" id="vdDesc" placeholder="Damage Description" required class="sm:col-span-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+              <input type="number" id="vdCost" placeholder="Repair Cost (LKR)" required class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+              <button class="rounded-xl bg-rose-600 text-white font-semibold py-2 text-sm">+ Add Damage</button>
+            </form>
+            <div class="overflow-x-auto"><table class="w-full text-sm text-left">
+              <thead class="text-xs uppercase text-slate-500 border-b dark:border-slate-800"><tr><th class="py-2">Date</th><th class="py-2">Description</th><th class="py-2">Status</th><th class="py-2 text-right">Repair Cost</th></tr></thead>
+              <tbody class="divide-y dark:divide-slate-800">${rows.map(r => `<tr><td class="py-2.5">${esc(r.date)}</td><td class="py-2.5">${esc(r.desc)}</td><td class="py-2.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-700">${esc(r.status)}</span></td><td class="py-2.5 text-right font-bold text-rose-500">${formatShortLKR(r.cost)}</td></tr>`).join('') || '<tr><td colspan="4" class="py-4 text-center text-slate-400">No damage records yet.</td></tr>'}</tbody>
+            </table></div>`;
+          document.getElementById('vDmgForm').addEventListener('submit', e => {
+            e.preventDefault();
+            db.vehicleLogs.damage.unshift({ id: uid('DM'), vehicleId: selectedVehicleId, date: document.getElementById('vdDate').value, desc: document.getElementById('vdDesc').value.trim(), cost: Number(document.getElementById('vdCost').value), status: 'Pending' });
+            saveDB(); showToast('Damage record added!'); navigateTo('vehicles');
+          });
+        }
+      }
+
+      // =========================================================================
+      // PAGE 8: DRIVERS & SALARY (ADD & ADVANCE: ADMIN+STAFF; EDIT SALARY & DELETE: ADMIN)
+      // =========================================================================
+      function renderDrivers(el) {
+        el.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div class="text-sm text-slate-500 dark:text-slate-400">
+              Showing <strong>${db.drivers.length}</strong> driver(s). <span class="text-xs">(Add Driver &amp; + Advance: Admin &amp; Staff. Edit Salary &amp; Delete Driver: Admin Only.)</span>
+            </div>
+            <button onclick="window._openAddDriverModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition whitespace-nowrap">
+              <i class="fa-solid fa-user-plus mr-1.5"></i>Add Driver
+            </button>
+          </div>
+
+          ${db.drivers.length ? `
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+              ${db.drivers.map(d => {
+                const totalAdv = (d.advances || []).reduce((s, a) => s + Number(a.amount), 0);
+                const netPay = Number(d.baseSalary || 0) - totalAdv;
+                return `
+                  <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col">
+                    <div class="flex items-center gap-3 mb-4">
+                      <div class="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-extrabold text-lg">${esc(d.name.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase())}</div>
+                      <div class="flex-1 min-w-0">
+                        <div class="font-bold text-base truncate">${esc(d.name)}</div>
+                        <div class="text-xs text-slate-500">${esc(d.vehicleId)} • ${esc(d.phone)}</div>
+                      </div>
+                      ${isAdmin() ? `
+                        <button onclick="window._deleteDriver('${d.id}')" title="Delete Driver" class="p-2 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/60 transition">
+                          <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                      ` : ''}
+                    </div>
+                    <div class="space-y-1.5 text-sm p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 mb-3">
+                      <div class="flex justify-between"><span class="text-slate-500">Monthly Base Salary:</span><strong>${formatShortLKR(d.baseSalary)}</strong></div>
+                      <div class="flex justify-between"><span class="text-slate-500">Total Advances:</span><strong class="text-rose-500">-${formatShortLKR(totalAdv)}</strong></div>
+                      <div class="flex justify-between pt-1.5 border-t border-slate-200 dark:border-slate-700"><span class="font-bold">Net Payable:</span><strong class="text-emerald-600 text-base">${formatShortLKR(netPay)}</strong></div>
+                    </div>
+                    ${(d.advances || []).length ? `<div class="text-[11px] text-slate-500 mb-3 space-y-1">${d.advances.map(a => `<div>• ${esc(a.date)}: <strong>${formatShortLKR(a.amount)}</strong> (${esc(a.note)})</div>`).join('')}</div>` : ''}
+                    ${(d.salaryHistory || []).length ? `<div class="text-[11px] text-indigo-500 dark:text-indigo-400 mb-3 pt-2 border-t border-slate-100 dark:border-slate-800 space-y-0.5"><div class="font-bold uppercase text-[10px]">Salary Change History</div>${d.salaryHistory.slice(0, 3).map(h => `<div>• ${esc(h.date)}: ${formatShortLKR(h.oldSalary)} → <strong>${formatShortLKR(h.newSalary)}</strong></div>`).join('')}</div>` : ''}
+                    <div class="mt-auto pt-2 flex gap-2">
+                      ${isAdmin() ? `
+                        <button onclick="window._openEditSalaryModal('${d.id}')" class="flex-1 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold transition"><i class="fa-solid fa-pen mr-1"></i>Edit Salary</button>
+                      ` : `
+                        <div class="flex-1 py-2 px-2 text-center rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] text-slate-400 flex items-center justify-center"><i class="fa-solid fa-lock mr-1"></i>Salary Locked</div>
+                      `}
+                      <button onclick="window._openAdvanceModal('${d.id}')" class="flex-1 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">+ Advance</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : `
+            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center">
+              <i class="fa-solid fa-users text-3xl text-slate-400 mb-2"></i>
+              <p class="text-sm font-bold">No Drivers Found</p>
+              <p class="text-xs text-slate-500 mt-1 mb-4">Click Add Driver to register your delivery drivers.</p>
+              <button onclick="window._openAddDriverModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">
+                <i class="fa-solid fa-user-plus mr-1.5"></i>Add Driver
+              </button>
+            </div>
+          `}
+        `;
+      }
+
+      window._deleteDriver = (driverId) => {
+        if (!requireAdmin('delete drivers')) return;
+        const d = db.drivers.find(x => x.id === driverId);
+        if (!d) return;
+        openConfirmModal(
+          'Delete Driver',
+          `Are you sure you want to delete driver <strong>${esc(d.name)}</strong>?`,
+          'Delete Driver',
+          () => {
+            db.drivers = db.drivers.filter(x => x.id !== driverId);
+            saveDB();
+            showToast(`Driver "${d.name}" deleted.`, 'info');
+            navigateTo('drivers');
+          }
+        );
+      };
+
+      window._openAddDriverModal = () => {
+        openModal('Add New Driver', `
+          <form id="addDriverForm" class="space-y-3">
+            <div>
+              <label class="text-xs font-semibold text-slate-500">Driver Full Name</label>
+              <input type="text" id="ndName" placeholder="e.g., Saman Wijesinghe" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-500">Assigned Vehicle</label>
+              <select id="ndVeh" class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm">
+                ${db.vehicles.length ? db.vehicles.map(v => `<option value="${v.id}">${esc(v.label)}</option>`).join('') : '<option value="Unassigned">Unassigned</option>'}
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-semibold text-slate-500">Phone Number</label>
+                <input type="text" id="ndPhone" placeholder="077 123 4567" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-slate-500">Base Salary (LKR)</label>
+                <input type="number" id="ndSalary" min="1000" value="75000" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+              </div>
+            </div>
+            <button type="submit" class="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 text-sm">Save Driver</button>
+          </form>
+        `);
+        document.getElementById('addDriverForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('ndName').value.trim();
+          const vehicleId = document.getElementById('ndVeh').value;
+          const phone = document.getElementById('ndPhone').value.trim();
+          const baseSalary = Number(document.getElementById('ndSalary').value);
+          if (!name) return;
+          db.drivers.push({ id: uid('DR'), name, vehicleId, phone, baseSalary, advances: [], salaryHistory: [] });
+          saveDB();
+          closeModal();
+          showToast(`Driver "${name}" added!`, 'success');
+          navigateTo('drivers');
+        });
+      };
+
+      window._openEditSalaryModal = (driverId) => {
+        if (!requireAdmin('edit driver salaries')) return;
+        const d = db.drivers.find(x => x.id === driverId);
+        if (!d) return;
+        openModal(`Edit Monthly Salary — ${d.name}`, `
+          <form id="editSalaryForm" class="space-y-4">
+            <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm flex justify-between">
+              <span>Current Base Salary:</span><strong>${formatLKR(d.baseSalary)}</strong>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-500">New Monthly Base Salary (LKR)</label>
+              <input type="number" id="newBaseSalary" min="1000" value="${d.baseSalary}" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-500">Reason / Note (Optional)</label>
+              <input type="text" id="salaryChangeNote" placeholder="e.g., Annual increment / promotion" class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+            </div>
+            <button type="submit" class="w-full rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold py-2.5 text-sm">Update Monthly Salary</button>
+          </form>
+        `);
+        document.getElementById('editSalaryForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const newVal = Number(document.getElementById('newBaseSalary').value);
+          const note = document.getElementById('salaryChangeNote').value.trim() || 'Salary updated by Admin';
+          if (!Array.isArray(d.salaryHistory)) d.salaryHistory = [];
+          d.salaryHistory.unshift({ date: todayISO(), oldSalary: d.baseSalary, newSalary: newVal, note });
+          d.baseSalary = newVal;
+          saveDB();
+          closeModal();
+          showToast(`Updated ${d.name}'s salary to ${formatShortLKR(newVal)}!`, 'success');
+          navigateTo('drivers');
+        });
+      };
+
+      window._openAdvanceModal = (driverId) => {
+        const d = db.drivers.find(x => x.id === driverId);
+        if (!d) return;
+        const totalAdv = (d.advances || []).reduce((s, a) => s + Number(a.amount), 0);
+        const remainingNet = Math.max(0, d.baseSalary - totalAdv);
+        openModal(`Record Salary Advance — ${d.name}`, `
+          <form id="advanceForm" class="space-y-4">
+            <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm flex justify-between">
+              <span>Remaining Net Payable:</span><strong>${formatLKR(remainingNet)}</strong>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-500">Advance Amount (LKR)</label>
+              <input type="number" id="advAmount" min="1" required placeholder="e.g., 5000" class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-500">Date</label>
+              <input type="date" id="advDate" value="${todayISO()}" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-500">Note / Reason</label>
+              <input type="text" id="advNote" placeholder="e.g., Cash advance" class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+            </div>
+            <button type="submit" class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 text-sm">Save Advance</button>
+          </form>
+        `);
+        document.getElementById('advanceForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const amount = Number(document.getElementById('advAmount').value);
+          const date = document.getElementById('advDate').value;
+          const note = document.getElementById('advNote').value.trim() || 'Salary advance';
+          if (!Array.isArray(d.advances)) d.advances = [];
+          d.advances.unshift({ id: uid('ADV'), date, amount, note });
+          saveDB();
+          closeModal();
+          showToast(`Advance of ${formatShortLKR(amount)} recorded for ${d.name}!`, 'success');
+          navigateTo('drivers');
+        });
+      };
+
+      // =========================================================================
+      // PAGE 9: SECURITY & ACCESS CONTROL
+      // =========================================================================
+      function renderSecurity(el) {
+        const admin = isAdmin();
+        el.innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
+              <h3 class="text-base font-bold mb-2 flex items-center gap-2"><i class="fa-solid fa-shield-halved text-indigo-500"></i>Role Permissions Matrix</h3>
+              <p class="text-xs text-slate-500 mb-4">Active Session: <strong class="text-indigo-600">${admin ? 'Administrator (Full Access)' : 'Local Staff (Restricted)'}</strong></p>
+              <ul class="space-y-2.5 text-sm">
+                <li class="flex items-center justify-between py-2 border-b dark:border-slate-800"><span>View Dashboard &amp; Stock Reports</span><span class="text-emerald-600 font-bold">Admin &amp; Staff</span></li>
+                <li class="flex items-center justify-between py-2 border-b dark:border-slate-800"><span>Add Orders &amp; Daily Vehicle Loads</span><span class="text-emerald-600 font-bold">Admin &amp; Staff</span></li>
+                <li class="flex items-center justify-between py-2 border-b dark:border-slate-800"><span>Add New Driver &amp; Add / Delete Vehicle</span><span class="text-emerald-600 font-bold">Admin &amp; Staff</span></li>
+                <li class="flex items-center justify-between py-2 border-b dark:border-slate-800"><span>Record Driver Advances (+ Advance)</span><span class="text-emerald-600 font-bold">Admin &amp; Staff</span></li>
+                <li class="flex items-center justify-between py-2 border-b dark:border-slate-800"><span>Edit / Delete Credit Bills &amp; Cheques</span><span class="text-rose-500 font-bold">Admin Only</span></li>
+                <li class="flex items-center justify-between py-2 border-b dark:border-slate-800"><span>Edit Driver Salaries &amp; Delete Drivers</span><span class="text-rose-500 font-bold">Admin Only</span></li>
+                <li class="flex items-center justify-between py-2 border-b dark:border-slate-800"><span>Edit / Delete Remaining Stock</span><span class="text-rose-500 font-bold">Admin Only</span></li>
+                <li class="flex items-center justify-between py-2 border-b dark:border-slate-800"><span>Warehouse Cameras (Hik-Connect)</span><span class="text-rose-500 font-bold">Admin Only</span></li>
+                <li class="flex items-center justify-between py-2"><span>Change Passwords &amp; Reset Data</span><span class="text-rose-500 font-bold">Admin Only</span></li>
+              </ul>
+            </div>
+
+            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
+              <h3 class="text-base font-bold mb-4 flex items-center gap-2"><i class="fa-solid fa-key text-amber-500"></i>Password Management &amp; Backup</h3>
+              ${admin ? `
+                <form id="pwForm" class="space-y-3">
+                  <div>
+                    <label class="text-xs font-semibold text-slate-500">New Administrator Password</label>
+                    <input type="text" id="newAdminPw" value="${esc(db.passwords.admin)}" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+                  </div>
+                  <div>
+                    <label class="text-xs font-semibold text-slate-500">New Local Staff Password</label>
+                    <input type="text" id="newStaffPw" value="${esc(db.passwords.staff)}" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+                  </div>
+                  <button type="submit" class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 text-sm">Update Passwords</button>
+                </form>
+                <div class="mt-6 pt-5 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-2">
+                  <button id="exportBtn" class="px-4 py-2 rounded-xl bg-slate-800 dark:bg-slate-700 text-white text-xs font-semibold"><i class="fa-solid fa-download mr-1.5"></i>Export JSON Backup</button>
+                  <label class="cursor-pointer px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center">
+                    <i class="fa-solid fa-upload mr-1.5"></i>Restore JSON Backup
+                    <input type="file" id="importBackupInput" accept=".json" class="hidden" />
+                  </label>
+                  <button id="resetDemoBtn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold"><i class="fa-solid fa-rotate mr-1.5"></i>Reset Data</button>
+                </div>
+              ` : `
+                <div class="p-6 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-center">
+                  <i class="fa-solid fa-lock text-3xl text-amber-500 mb-2"></i>
+                  <div class="font-bold text-sm">Restricted Control Panel</div>
+                  <p class="text-xs text-slate-500 mt-1">Local Staff accounts cannot change passwords or reset system data. Please sign in as Administrator.</p>
+                </div>
+              `}
+            </div>
+          </div>
+        `;
+
+        if (admin) {
+          document.getElementById('pwForm').addEventListener('submit', e => {
+            e.preventDefault();
+            db.passwords.admin = document.getElementById('newAdminPw').value.trim();
+            db.passwords.staff = document.getElementById('newStaffPw').value.trim();
+            saveDB();
+            showToast('Passwords updated!', 'success');
+          });
+          document.getElementById('exportBtn').addEventListener('click', () => {
+            const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ms-dristibute-ambewela-backup-${todayISO()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('JSON backup downloaded!', 'info');
+          });
+          document.getElementById('importBackupInput').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+              try {
+                const parsed = JSON.parse(ev.target.result);
+                if (!parsed || !Array.isArray(parsed.products)) throw new Error('Invalid backup format');
+                db = normalizeDB(parsed);
+                saveDB();
+                showToast('Backup restored!', 'success');
+                navigateTo('dashboard');
+              } catch (err) {
+                showToast('Invalid JSON backup file.', 'error');
+              }
+            };
+            reader.readAsText(file);
+          });
+          document.getElementById('resetDemoBtn').addEventListener('click', () => {
+            openConfirmModal(
+              'Reset System Data',
+              'This will reset all records to default (with an empty Ambewela product catalog). Continue?',
+              'Reset Data',
+              () => {
+                db = getSeedData();
+                saveDB();
+                showToast('System data reset!', 'warning');
+                navigateTo('dashboard');
+              }
+            );
+          });
+        }
+      }
+
+      // =========================================================================
+      // PAGE 10: WAREHOUSE CAMERAS — HIK-CONNECT (ADMINISTRATOR ONLY, 4-CHANNEL)
+      // =========================================================================
+      function renderCameras(el) {
+        if (!isAdmin()) {
+          el.innerHTML = `
+            <div class="max-w-lg mx-auto mt-12 rounded-2xl bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900 p-8 text-center shadow-sm">
+              <div class="w-16 h-16 mx-auto rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 flex items-center justify-center mb-4">
+                <i class="fa-solid fa-lock text-2xl"></i>
+              </div>
+              <h3 class="text-xl font-extrabold text-slate-900 dark:text-white">Access Denied — Administrator Only</h3>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-2">
+                The Warehouse Camera System (Hik-Connect) is strictly restricted to the Administrator account.
+              </p>
+              <button onclick="window._nav('dashboard')" class="mt-5 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">
+                Return to Dashboard
+              </button>
+            </div>
+          `;
+          return;
+        }
+
+        el.innerHTML = `
+          <div class="rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-5 shadow-lg mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-indigo-300"><i class="fa-solid fa-video mr-1.5"></i>Hik-Connect Warehouse CCTV — 4-Channel Monitor</div>
+              <h3 class="text-xl font-extrabold mt-1">Hik-Connect Web Portal &amp; Camera Grid</h3>
+              <p class="text-xs text-slate-300 mt-1">Store Device Serial Numbers (SN), verification codes, and optional HLS (.m3u8) stream URLs per channel.</p>
+            </div>
+            <a href="https://www.hik-connect.com/" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-md transition whitespace-nowrap">
+              <i class="fa-solid fa-arrow-up-right-from-square"></i>Open Hik-Connect Web Portal
+            </a>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            ${db.cameras.map(cam => {
+              const hasUrl = cam.streamUrl && cam.streamUrl.trim().length > 0;
+              return `
+                <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm flex flex-col">
+                  <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold">CH ${cam.channel || 1}</span>
+                        <span class="font-bold text-sm truncate">${esc(cam.name)}</span>
+                      </div>
+                      <div class="text-[11px] text-slate-400 mt-0.5 font-mono">SN: ${cam.serial ? esc(cam.serial) : 'Not set'}</div>
+                    </div>
+                    <button onclick="window._openCameraConfigModal('${cam.id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white text-xs font-semibold transition shrink-0">
+                      <i class="fa-solid fa-sliders mr-1"></i>Configure
+                    </button>
+                  </div>
+
+                  <div class="relative aspect-video bg-slate-950 flex items-center justify-center">
+                    ${hasUrl
+                      ? `<iframe src="${esc(cam.streamUrl)}" class="w-full h-full border-0" allow="autoplay; fullscreen" allowfullscreen></iframe>`
+                      : `
+                        <div class="text-center p-5 text-slate-400">
+                          <i class="fa-solid fa-video text-3xl mb-2 text-slate-700"></i>
+                          <div class="text-xs font-semibold text-slate-300">Ready for Hik-Connect / HLS Stream</div>
+                          <div class="text-[11px] text-slate-500 mt-1">Click <strong>Configure</strong> to add a Stream/HLS .m3u8 URL, or launch the official portal.</div>
+                        </div>
+                      `
+                    }
+                  </div>
+
+                  <div class="p-3.5 bg-slate-50/70 dark:bg-slate-900/50 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap gap-1.5">
+                      <button onclick="window._copyCamField('${cam.id}','name')" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold hover:border-indigo-400 transition">
+                        <i class="fa-regular fa-copy mr-1"></i>Copy Name
+                      </button>
+                      <button onclick="window._copyCamField('${cam.id}','serial')" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold hover:border-indigo-400 transition">
+                        <i class="fa-regular fa-copy mr-1"></i>Copy SN
+                      </button>
+                    </div>
+                    <a href="https://www.hik-connect.com/" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold transition">
+                      <i class="fa-solid fa-arrow-up-right-from-square"></i>Open Portal
+                    </a>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      window._copyCamField = (camId, field) => {
+        const cam = db.cameras.find(c => c.id === camId);
+        if (!cam) return;
+        const val = cam[field] || '';
+        if (!val) {
+          showToast(`No ${field === 'serial' ? 'Device SN' : 'Camera Name'} configured yet.`, 'warning');
+          return;
+        }
+        copyText(val, field === 'serial' ? 'Device SN' : 'Camera Name');
+      };
+
+      window._openCameraConfigModal = (camId) => {
+        if (!requireAdmin('configure warehouse cameras')) return;
+        const cam = db.cameras.find(c => c.id === camId);
+        if (!cam) return;
+        openModal(`Configure Channel ${cam.channel} — ${cam.name}`, `
+          <form id="camConfigForm" class="space-y-3">
+            <div>
+              <label class="text-xs font-semibold text-slate-500">Camera Name</label>
+              <input type="text" id="ccName" value="${esc(cam.name)}" required class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-semibold text-slate-500">Device Serial Number (SN)</label>
+                <input type="text" id="ccSerial" value="${esc(cam.serial || '')}" placeholder="e.g., G12345678" class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-mono" />
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-slate-500">Verification Code</label>
+                <input type="text" id="ccVerify" value="${esc(cam.verifyCode || '')}" placeholder="e.g., ABCDEF" class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-mono" />
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-500">Stream / HLS (.m3u8) URL (Optional)</label>
+              <input type="url" id="ccUrl" value="${esc(cam.streamUrl || '')}" placeholder="https://.../cam1.m3u8" class="w-full mt-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+            </div>
+            <button type="submit" class="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 text-sm">Save Camera Configuration</button>
+          </form>
+        `);
+        document.getElementById('camConfigForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          cam.name = document.getElementById('ccName').value.trim();
+          cam.serial = document.getElementById('ccSerial').value.trim();
+          cam.verifyCode = document.getElementById('ccVerify').value.trim();
+          cam.streamUrl = document.getElementById('ccUrl').value.trim();
+          saveDB();
+          closeModal();
+          showToast(`Saved configuration for Channel ${cam.channel}!`, 'success');
+          navigateTo('cameras');
+        });
+      };
+
+      window._nav = navigateTo;
+
+      document.getElementById('todayDateDisplay').textContent = new Date().toLocaleDateString('en-LK', {
+        weekday: 'short', year: 'numeric', month: 'short', day: 'numeric'
+      });
+
+      initCloud();
+    })();
+  </script>
+</body>
+</html>
